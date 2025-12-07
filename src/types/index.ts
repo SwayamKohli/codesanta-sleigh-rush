@@ -9,3 +9,7 @@ export interface SantaAppConfig {
   is_maintenance: boolean;
   is_event_over: boolean;
 }
+
+export interface SantaTeamWithStage extends SantaTeam {
+  current_stage: string;
+}
