@@ -6,6 +6,7 @@ import { type SantaAppConfig } from './types';
 import MaintenancePage from './pages/MaintenancePage';
 import LoginPage from './pages/LoginPage';
 import { getStoredTeam } from './services/auth';
+import MapPage from './pages/MapPage';
 
 const App: React.FC = () => {
   const [appConfig, setAppConfig] = useState<SantaAppConfig | null>(null);
@@ -56,7 +57,7 @@ const App: React.FC = () => {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<LoginPage />} />
-        {/* Future routes will go here */}
+        <Route path="/map" element={<MapPage />} />
       </Routes>
     </Router>
   );
