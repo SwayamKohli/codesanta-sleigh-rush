@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../services/supabase';
 import { getStoredTeam } from '../services/auth';
 import type { SantaTeamWithStage } from '../types';
@@ -8,36 +8,40 @@ export const useTeamProgress = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchTeam = async () => {
-      const stored = getStoredTeam();
-      if (!stored) {
-        setError('Team not logged in');
-        setLoading(false);
-        return;
-      }
+  // Fetch team data
+  const fetchTeam = useCallback(async () => {
+    setLoading(true);
+    setError(null);
 
-      try {
-        // Fetch full team data including current_stage
-        const { data, error } = await supabase
-          .from('santa_teams')
-          .select('*')
-          .eq('id', stored.id)
-          .single();
+    const stored = getStoredTeam();
+    if (!stored) {
+      setError('Team not logged in');
+      setLoading(false);
+      return;
+    }
 
-        if (error) throw error;
+    try {
+      const { data, error } = await supabase
+        .from('santa_teams')
+        .select('*')
+        .eq('id', stored.id)
+        .single();
 
-        setTeam(data as SantaTeamWithStage);
-      } catch (err) {
-        console.error('Failed to fetch team:', err);
-        setError('Failed to load team data');
-      } finally {
-        setLoading(false);
-      }
-    };
+      if (error) throw error;
 
-    fetchTeam();
+      setTeam(data as SantaTeamWithStage);
+    } catch (err) {
+      console.error('Failed to fetch team:', err);
+      setError('Failed to load team data');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  return { team, loading, error };
+  // Run on mount
+  useEffect(() => {
+    fetchTeam();
+  }, [fetchTeam]);
+
+  return { team, loading, error, refetch: fetchTeam }; 
 };
