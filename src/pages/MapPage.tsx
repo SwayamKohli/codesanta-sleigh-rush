@@ -26,20 +26,30 @@ const MapPage: React.FC = () => {
     );
   }
 
-  // Stage config
+  // Stage config — no progress counts
   const stages = [
-    { id: 'candyhouse', name: 'Candyhouse Cottage', order: 1 },
-    { id: 'snowflake', name: 'Snowflake Workshop', order: 2 },
-    { id: 'barn', name: 'Reindeer Training Barn', order: 3 },
-    { id: 'hq', name: "Santa's Headquarters", order: 4 },
+    { id: 'candyhouse', name: 'Candyhouse Cottage' },
+    { id: 'snowflake', name: 'Snowflake Workshop' },
+    { id: 'barn', name: 'Reindeer Training Barn' },
+    { id: 'hq', name: "Santa's Headquarters" },
   ];
 
+  // Determine visual state based ONLY on current_stage
   const getStageState = (stageId: string) => {
     if (stageId === team.current_stage) return 'active';
-    if (stages.findIndex(s => s.id === stageId) < stages.findIndex(s => s.id === team.current_stage)) {
+    
+    const currentIndex = stages.findIndex(s => s.id === team.current_stage);
+    const stageIndex = stages.findIndex(s => s.id === stageId);
+    
+    if (stageIndex < currentIndex) {
       return 'completed';
     }
-    if (team.current_stage === 'barn' && stageId === 'hq') return 'unlocked'; // HQ lights up after Barn
+    
+    // HQ lights up when current stage is Barn
+    if (stageId === 'hq' && team.current_stage === 'barn') {
+      return 'unlocked';
+    }
+    
     return 'locked';
   };
 

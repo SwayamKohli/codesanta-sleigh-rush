@@ -2,26 +2,39 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { submitAnswer } from '../services/problem';
-import { getStoredTeam } from '../services/auth';
+import { useProblemProgress } from '../hooks/useProblemProgress';
 import type { SantaProblemMeta } from '../types';
 
 const ProblemPage: React.FC = () => {
   const { stage, index } = useParams<{ stage: string; index: string }>();
   const navigate = useNavigate();
+
+  // Problem content state
   const [problem, setProblem] = useState<SantaProblemMeta | null>(null);
+
+  // Answer state
   const [answer, setAnswer] = useState('');
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
+
+  // User feedback
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Hint state
   const [hintUsed, setHintUsed] = useState<'santa' | 'grinch' | null>(null);
   const [showSantaHint, setShowSantaHint] = useState(false);
   const [showGrinchHint, setShowGrinchHint] = useState(false);
 
+  // Attempt history for this stage
+  const { attempts } = useProblemProgress(stage!);
+
+  /**
+   * Loads the problem metadata when the stage/index changes.
+   */
   useEffect(() => {
     const fetchProblem = async () => {
       if (!stage || !index) return;
 
-      // Fetch from PUBLIC VIEW (no answer_hash!)
       const { data, error } = await supabase
         .from('santa_problem_meta')
         .select('*')
@@ -41,8 +54,11 @@ const ProblemPage: React.FC = () => {
     fetchProblem();
   }, [stage, index]);
 
+  /**
+   * Activates the Santa or Grinch hint.
+   */
   const handleHint = (type: 'santa' | 'grinch') => {
-    if (hintUsed) return; // Only one hint allowed
+    if (hintUsed) return;
 
     if (type === 'santa') {
       setShowSantaHint(true);
@@ -53,15 +69,19 @@ const ProblemPage: React.FC = () => {
     }
   };
 
+  /**
+   * Submits an answer for the current problem.
+   */
   const handleSubmit = async () => {
     if (!problem || submitting) return;
 
     setSubmitting(true);
     setFeedback(null);
 
-    const finalAnswer = problem.answer_format === 'multiple_choice'
-      ? selectedChoice || ''
-      : answer.trim();
+    const finalAnswer =
+      problem.answer_format === 'multiple_choice'
+        ? selectedChoice || ''
+        : answer.trim();
 
     if (!finalAnswer) {
       setFeedback({ type: 'error', message: 'Please enter an answer' });
@@ -70,6 +90,7 @@ const ProblemPage: React.FC = () => {
     }
 
     const result = await submitAnswer(problem.id, finalAnswer, hintUsed);
+
     if (!result.success) {
       setFeedback({ type: 'error', message: result.error || 'Submission failed' });
       setSubmitting(false);
@@ -79,27 +100,29 @@ const ProblemPage: React.FC = () => {
     const { correct, nextUnlocked } = result.result;
 
     if (correct) {
-      setFeedback({ type: 'success', message: '✅ Correct! Fixing the Grinch\'s mischief...' });
+      setFeedback({
+        type: 'success',
+        message: "✅ Correct! Fixing the Grinch's mischief...",
+      });
 
-      // Auto-advance after success
+      // Notify other components (map) that progress has updated
+      window.dispatchEvent(new Event('progress-updated'));
+
+      // Auto-advance to next problem
       setTimeout(() => {
         const nextIndex = parseInt(index!) + 1;
-        const maxIndex = 
-          stage === 'candyhouse' || stage === 'snowflake' || stage === 'barn' ? 3 : 1;
+        const maxIndex =
+          stage === 'candyhouse' || stage === 'snowflake' || stage === 'barn'
+            ? 3
+            : 1;
 
+        // Continue within stage or move to next unlocked stage
         if (nextIndex <= maxIndex) {
-          // Next problem in same stage
           navigate(`/problem/${stage}/${nextIndex}`);
+        } else if (nextUnlocked) {
+          navigate(`/problem/${nextUnlocked}/1`);
         } else {
-          // End of stage
-          if (nextUnlocked) {
-            // Go to next stage first problem
-            const nextStage = nextUnlocked;
-            navigate(`/problem/${nextStage}/1`);
-          } else {
-            // Stay on map (shouldn't happen if logic is correct)
-            navigate('/map');
-          }
+          navigate('/map');
         }
       }, 1500);
     } else {
@@ -117,18 +140,24 @@ const ProblemPage: React.FC = () => {
     );
   }
 
-  // Mock hints (replace with real hints later)
-  const santaHint = 
-    stage === 'candyhouse' ? 'Consider adding all numbers.' :
-    stage === 'snowflake' ? 'Try tracking the maximum sum as you go.' :
-    stage === 'barn' ? 'Trace the function step by step.' :
-    'Combine your previous results carefully.';
+  // Stage-specific hints
+  const santaHint =
+    stage === 'candyhouse'
+      ? 'Consider adding all numbers.'
+      : stage === 'snowflake'
+      ? 'Track the maximum sum as you progress.'
+      : stage === 'barn'
+      ? 'Walk through the function step by step.'
+      : 'Combine your previous results carefully.';
 
-  const grinchHint = 
-    stage === 'candyhouse' ? 'Maybe the answer is 42?' :
-    stage === 'snowflake' ? 'Just pick the biggest number!' :
-    stage === 'barn' ? 'Recursion? Just guess!' :
-    'Multiply everything by 7. Trust me.';
+  const grinchHint =
+    stage === 'candyhouse'
+      ? 'Maybe the answer is 42?'
+      : stage === 'snowflake'
+      ? 'Just pick the biggest number!'
+      : stage === 'barn'
+      ? 'Recursion? Just guess!'
+      : 'Multiply everything by 7. Trust me.';
 
   return (
     <div className="problem-container">
@@ -141,6 +170,7 @@ const ProblemPage: React.FC = () => {
 
       <div className="problem-content">
         <div className="problem-narrative">{problem.narrative}</div>
+
         {problem.input_data && (
           <div className="problem-input">
             <strong>Input:</strong> <code>{problem.input_data}</code>
@@ -148,6 +178,7 @@ const ProblemPage: React.FC = () => {
         )}
 
         <div className="problem-answer-section">
+          {/* Multiple choice */}
           {problem.answer_format === 'multiple_choice' && problem.choices ? (
             <div className="problem-mc">
               {problem.choices.map((choice, i) => (
@@ -171,6 +202,7 @@ const ProblemPage: React.FC = () => {
             />
           )}
 
+          {/* Hint buttons */}
           <div className="problem-hints">
             <button
               className="problem-hint-btn santa"
@@ -179,6 +211,7 @@ const ProblemPage: React.FC = () => {
             >
               🎅 Santa's Bag
             </button>
+
             <button
               className="problem-hint-btn grinch"
               onClick={() => handleHint('grinch')}
@@ -193,6 +226,7 @@ const ProblemPage: React.FC = () => {
               <strong>Santa whispers:</strong> {santaHint}
             </div>
           )}
+
           {showGrinchHint && (
             <div className="problem-hint-content grinch">
               <strong>The Grinch cackles:</strong> {grinchHint}
@@ -200,6 +234,19 @@ const ProblemPage: React.FC = () => {
           )}
         </div>
 
+        {/* Recent attempts */}
+        {attempts.length > 0 && (
+          <div className="problem-attempts">
+            <strong>Past attempts:</strong>
+            {attempts.slice(0, 3).map((att, i) => (
+              <div key={i} className={att.is_correct ? 'success' : 'error'}>
+                {att.submitted_answer} ({att.is_correct ? '✓' : '✗'})
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Feedback */}
         {feedback && (
           <div className={`problem-feedback ${feedback.type}`}>
             {feedback.message}
@@ -215,7 +262,9 @@ const ProblemPage: React.FC = () => {
         </button>
       </div>
 
+      {/* Styles */}
       <style>{`
+        /* Container */
         .problem-container {
           min-height: 100vh;
           background: linear-gradient(135deg, #1a3c2a 0%, #0c2e1c 100%);
@@ -223,6 +272,8 @@ const ProblemPage: React.FC = () => {
           padding: 1.5rem;
           font-family: 'Segoe UI', system-ui, sans-serif;
         }
+
+        /* Header */
         .problem-header {
           display: flex;
           align-items: center;
@@ -240,6 +291,8 @@ const ProblemPage: React.FC = () => {
           font-size: 1.8rem;
           margin: 0;
         }
+
+        /* Narrative */
         .problem-narrative {
           font-size: 1.1rem;
           line-height: 1.6;
@@ -248,6 +301,8 @@ const ProblemPage: React.FC = () => {
           padding: 1rem;
           border-radius: 8px;
         }
+
+        /* Input */
         .problem-input {
           margin-bottom: 1.5rem;
           font-family: monospace;
@@ -262,6 +317,8 @@ const ProblemPage: React.FC = () => {
           color: white;
           margin-bottom: 1.2rem;
         }
+
+        /* Multiple choice */
         .problem-mc {
           display: flex;
           flex-direction: column;
@@ -282,6 +339,8 @@ const ProblemPage: React.FC = () => {
           background: #2e7d32;
           border-color: #4caf50;
         }
+
+        /* Hints */
         .problem-hints {
           display: flex;
           gap: 1rem;
@@ -317,6 +376,20 @@ const ProblemPage: React.FC = () => {
           background: rgba(211, 47, 47, 0.2);
           border-left: 4px solid #d32f2f;
         }
+
+        /* Past attempts */
+        .problem-attempts {
+          margin-top: 1rem;
+          font-size: 0.9rem;
+        }
+        .problem-attempts .success {
+          color: #a5d6a7;
+        }
+        .problem-attempts .error {
+          color: #ffcdd2;
+        }
+
+        /* Feedback */
         .problem-feedback {
           padding: 0.8rem;
           margin: 1rem 0;
@@ -331,6 +404,8 @@ const ProblemPage: React.FC = () => {
           background: rgba(211, 47, 47, 0.3);
           color: #ffcdd2;
         }
+
+        /* Submit */
         .problem-submit-btn {
           width: 100%;
           padding: 0.9rem;
@@ -347,6 +422,7 @@ const ProblemPage: React.FC = () => {
           opacity: 0.6;
           cursor: not-allowed;
         }
+
         .problem-loader {
           text-align: center;
           padding: 2rem;
