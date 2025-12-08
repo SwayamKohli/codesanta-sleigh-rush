@@ -7,6 +7,7 @@ import MaintenancePage from './pages/MaintenancePage';
 import LoginPage from './pages/LoginPage';
 import { getStoredTeam } from './services/auth';
 import MapPage from './pages/MapPage';
+import ProblemPage from './pages/ProblemPage';
 
 const App: React.FC = () => {
   const [appConfig, setAppConfig] = useState<SantaAppConfig | null>(null);
@@ -58,6 +59,7 @@ const App: React.FC = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<LoginPage />} />
         <Route path="/map" element={<MapPage />} />
+        <Route path="/problem/:stage/:index" element={<ProblemPage />} />
       </Routes>
     </Router>
   );
