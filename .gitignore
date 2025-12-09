@@ -161,3 +161,4 @@ node_modules
 .Environment
 .env.local
 hash-answers.mjs
+compute-hash.mjs

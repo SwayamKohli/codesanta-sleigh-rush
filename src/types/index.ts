@@ -11,6 +11,8 @@ export interface SantaAppConfig {
 }
 
 export interface SantaTeamWithStage extends SantaTeam {
+  solved_bonus: any;
+  unlocked_bonus: SantaTeamWithStage | null;
   current_stage: string;
 }
 
