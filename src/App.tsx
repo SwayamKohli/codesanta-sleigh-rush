@@ -1,14 +1,16 @@
-// src/App.tsx
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { supabase } from './services/supabase';
 import { type SantaAppConfig } from './types';
+
 import MaintenancePage from './pages/MaintenancePage';
+import EventOverPage from './pages/EventOverPage';
 import LoginPage from './pages/LoginPage';
 import MapPage from './pages/MapPage';
 import ProblemPage from './pages/ProblemPage';
-import { useAnnouncements } from './hooks/useAnnouncements';
 import VictoryPage from './pages/VictoryPage';
+
+import { useAnnouncements } from './hooks/useAnnouncements';
 
 const App: React.FC = () => {
   const [appConfig, setAppConfig] = useState<SantaAppConfig | null>(null);
@@ -30,6 +32,7 @@ const App: React.FC = () => {
       } else {
         setAppConfig(data);
       }
+
       setLoading(false);
     };
 
@@ -51,21 +54,7 @@ const App: React.FC = () => {
 
   // Event over
   if (appConfig?.is_event_over) {
-    return (
-      <div
-        style={{
-          padding: '2rem',
-          textAlign: 'center',
-          backgroundColor: '#0c2e1c',
-          minHeight: '100vh',
-          color: 'white',
-        }}
-      >
-        <h1>Competition Concluded!</h1>
-        <p>Thank you for saving Christmas! The event was a huge success.</p>
-        <p>Final results have been announced. See you next year!</p>
-      </div>
-    );
+    return <EventOverPage />;
   }
 
   return (
