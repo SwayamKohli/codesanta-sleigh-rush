@@ -102,21 +102,29 @@ const ProblemPage: React.FC = () => {
     if (correct) {
       setFeedback({
         type: 'success',
-        message: "✅ Correct! Fixing the Grinch's mischief...",
+        message:
+          stage === 'hq'
+            ? '✅ Final fix applied! Launching sleigh...'
+            : "✅ Correct! Fixing the Grinch's mischief...",
       });
 
       // Notify other components (map) that progress has updated
       window.dispatchEvent(new Event('progress-updated'));
 
-      // Auto-advance to next problem
       setTimeout(() => {
+        // ✅ HQ auto-redirect to Victory
+        if (stage === 'hq') {
+          navigate('/victory');
+          return;
+        }
+
+        // Existing auto-advance logic
         const nextIndex = parseInt(index!) + 1;
         const maxIndex =
           stage === 'candyhouse' || stage === 'snowflake' || stage === 'barn'
             ? 3
             : 1;
 
-        // Continue within stage or move to next unlocked stage
         if (nextIndex <= maxIndex) {
           navigate(`/problem/${stage}/${nextIndex}`);
         } else if (nextUnlocked) {
@@ -178,7 +186,6 @@ const ProblemPage: React.FC = () => {
         )}
 
         <div className="problem-answer-section">
-          {/* Multiple choice */}
           {problem.answer_format === 'multiple_choice' && problem.choices ? (
             <div className="problem-mc">
               {problem.choices.map((choice, i) => (
@@ -202,7 +209,6 @@ const ProblemPage: React.FC = () => {
             />
           )}
 
-          {/* Hint buttons */}
           <div className="problem-hints">
             <button
               className="problem-hint-btn santa"
@@ -234,7 +240,6 @@ const ProblemPage: React.FC = () => {
           )}
         </div>
 
-        {/* Recent attempts */}
         {attempts.length > 0 && (
           <div className="problem-attempts">
             <strong>Past attempts:</strong>
@@ -246,7 +251,6 @@ const ProblemPage: React.FC = () => {
           </div>
         )}
 
-        {/* Feedback */}
         {feedback && (
           <div className={`problem-feedback ${feedback.type}`}>
             {feedback.message}
@@ -261,173 +265,6 @@ const ProblemPage: React.FC = () => {
           {submitting ? 'Submitting...' : '🎅 Submit Fix'}
         </button>
       </div>
-
-      {/* Styles */}
-      <style>{`
-        /* Container */
-        .problem-container {
-          min-height: 100vh;
-          background: linear-gradient(135deg, #1a3c2a 0%, #0c2e1c 100%);
-          color: white;
-          padding: 1.5rem;
-          font-family: 'Segoe UI', system-ui, sans-serif;
-        }
-
-        /* Header */
-        .problem-header {
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-          margin-bottom: 1.5rem;
-        }
-        .problem-back-btn {
-          background: none;
-          border: none;
-          color: #ffd700;
-          font-size: 1.2rem;
-          cursor: pointer;
-        }
-        .problem-title {
-          font-size: 1.8rem;
-          margin: 0;
-        }
-
-        /* Narrative */
-        .problem-narrative {
-          font-size: 1.1rem;
-          line-height: 1.6;
-          margin-bottom: 1.2rem;
-          background: rgba(0,0,0,0.2);
-          padding: 1rem;
-          border-radius: 8px;
-        }
-
-        /* Input */
-        .problem-input {
-          margin-bottom: 1.5rem;
-          font-family: monospace;
-        }
-        .problem-input-box {
-          width: 100%;
-          padding: 0.8rem;
-          font-size: 1.1rem;
-          border: 2px solid #4caf50;
-          border-radius: 6px;
-          background: #0d251a;
-          color: white;
-          margin-bottom: 1.2rem;
-        }
-
-        /* Multiple choice */
-        .problem-mc {
-          display: flex;
-          flex-direction: column;
-          gap: 0.8rem;
-          margin-bottom: 1.2rem;
-        }
-        .problem-mc-btn {
-          padding: 0.8rem;
-          font-size: 1.1rem;
-          background: #333;
-          color: white;
-          border: 2px solid #555;
-          border-radius: 6px;
-          cursor: pointer;
-          text-align: left;
-        }
-        .problem-mc-btn.selected {
-          background: #2e7d32;
-          border-color: #4caf50;
-        }
-
-        /* Hints */
-        .problem-hints {
-          display: flex;
-          gap: 1rem;
-          margin: 1rem 0;
-        }
-        .problem-hint-btn {
-          flex: 1;
-          padding: 0.6rem;
-          border: none;
-          border-radius: 6px;
-          font-weight: bold;
-          cursor: pointer;
-        }
-        .problem-hint-btn.santa {
-          background: #ffd700;
-          color: #0c2e1c;
-        }
-        .problem-hint-btn.grinch {
-          background: #d32f2f;
-          color: white;
-        }
-        .problem-hint-content {
-          padding: 0.8rem;
-          margin: 1rem 0;
-          border-radius: 6px;
-          font-style: italic;
-        }
-        .problem-hint-content.santa {
-          background: rgba(255, 215, 0, 0.2);
-          border-left: 4px solid #ffd700;
-        }
-        .problem-hint-content.grinch {
-          background: rgba(211, 47, 47, 0.2);
-          border-left: 4px solid #d32f2f;
-        }
-
-        /* Past attempts */
-        .problem-attempts {
-          margin-top: 1rem;
-          font-size: 0.9rem;
-        }
-        .problem-attempts .success {
-          color: #a5d6a7;
-        }
-        .problem-attempts .error {
-          color: #ffcdd2;
-        }
-
-        /* Feedback */
-        .problem-feedback {
-          padding: 0.8rem;
-          margin: 1rem 0;
-          border-radius: 6px;
-          font-weight: bold;
-        }
-        .problem-feedback.success {
-          background: rgba(46, 125, 50, 0.3);
-          color: #a5d6a7;
-        }
-        .problem-feedback.error {
-          background: rgba(211, 47, 47, 0.3);
-          color: #ffcdd2;
-        }
-
-        /* Submit */
-        .problem-submit-btn {
-          width: 100%;
-          padding: 0.9rem;
-          background: #ffd700;
-          color: #0c2e1c;
-          border: none;
-          border-radius: 6px;
-          font-size: 1.1rem;
-          font-weight: bold;
-          cursor: pointer;
-          margin-top: 1rem;
-        }
-        .problem-submit-btn:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .problem-loader {
-          text-align: center;
-          padding: 2rem;
-        }
-      `}</style>
     </div>
   );
 };
