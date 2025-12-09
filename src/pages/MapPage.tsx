@@ -1,14 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamProgress } from '../hooks/useTeamProgress';
 
 const MapPage: React.FC = () => {
-  const { team, loading, error, refetch } = useTeamProgress(); // added refetch for updating team points
+  const { team, loading, error, refetch } = useTeamProgress();
   const navigate = useNavigate();
 
   const [giftCode, setGiftCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
   const [redeemFeedback, setRedeemFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // BONUS BUTTON STATE
+  const [showBonus, setShowBonus] = useState(false);
+
+  useEffect(() => {
+    if (team && team.unlocked_bonus && !team.solved_bonus) {
+      setShowBonus(true);
+    }
+  }, [team]);
 
   const handleRedeem = async () => {
     const teamData = JSON.parse(localStorage.getItem('santa_team') || 'null');
@@ -38,8 +47,7 @@ const MapPage: React.FC = () => {
       if (response.ok && result.success) {
         setRedeemFeedback({ type: 'success', message: `+${result.points} bonus points! 🎉` });
         setGiftCode('');
-        // --- Instead of reload, refetch or update team state ---
-        if (refetch) await refetch(); // refetch latest team points
+        if (refetch) await refetch();
       } else {
         setRedeemFeedback({ type: 'error', message: result.error || 'Invalid gift code' });
       }
@@ -51,15 +59,22 @@ const MapPage: React.FC = () => {
     }
   };
 
-  if (loading) return <div className="map-container"><div className="map-loader">Loading Santa's Workshop...</div></div>;
-  if (error || !team) return (
-    <div className="map-container">
-      <div className="map-error">Error: {error || 'Team data unavailable'}</div>
-      <button onClick={() => (window.location.href = '/login')} className="map-btn">
-        Rejoin Workshop
-      </button>
-    </div>
-  );
+  if (loading)
+    return (
+      <div className="map-container">
+        <div className="map-loader">Loading Santa's Workshop...</div>
+      </div>
+    );
+
+  if (error || !team)
+    return (
+      <div className="map-container">
+        <div className="map-error">Error: {error || 'Team data unavailable'}</div>
+        <button onClick={() => (window.location.href = '/login')} className="map-btn">
+          Rejoin Workshop
+        </button>
+      </div>
+    );
 
   const stages = [
     { id: 'candyhouse', name: 'Candyhouse Cottage' },
@@ -105,12 +120,25 @@ const MapPage: React.FC = () => {
         )}
       </div>
 
+      {/* ⭐ BONUS BUTTON BELOW MAP */}
+      {showBonus && (
+        <div className="bonus-section">
+          <button onClick={() => navigate('/problem/bonus/1')} className="bonus-btn">
+            🦌 Secret Bonus: Reindeer Rescue!
+          </button>
+        </div>
+      )}
+
       {/* Map Stages */}
       <div className="map-path">
         {stages.map((stage) => {
           const state = getStageState(stage.id);
           return (
-            <div key={stage.id} className={`map-node map-node--${state}`} onClick={() => handleStageClick(stage.id)}>
+            <div
+              key={stage.id}
+              className={`map-node map-node--${state}`}
+              onClick={() => handleStageClick(stage.id)}
+            >
               <div className="map-node-content">
                 <div className="map-node-icon">
                   {stage.id === 'candyhouse' && '🍬'}
@@ -126,7 +154,6 @@ const MapPage: React.FC = () => {
         })}
       </div>
 
-      {/* Component-specific CSS */}
       <style>{`
         /* Container Styling */
         .map-container {
@@ -188,7 +215,30 @@ const MapPage: React.FC = () => {
         .gift-feedback.success { background: rgba(46, 125, 50, 0.3); color: #a5d6a7; }
         .gift-feedback.error { background: rgba(211, 47, 47, 0.3); color: #ffcdd2; }
 
-        /* Map Path & Nodes */
+        /* ⭐ BONUS BUTTON */
+        .bonus-section {
+          text-align: center;
+          margin-top: 2rem;
+        }
+
+        .bonus-btn {
+          background: linear-gradient(45deg, #ff9800, #ff5722);
+          color: white;
+          border: none;
+          padding: 0.8rem 1.5rem;
+          border-radius: 50px;
+          font-weight: bold;
+          font-size: 1.1rem;
+          cursor: pointer;
+          animation: bonusPulse 2s infinite;
+        }
+
+        @keyframes bonusPulse {
+          0% { box-shadow: 0 0 10px #ffcc80; }
+          100% { box-shadow: 0 0 25px #ff9800; }
+        }
+
+        /* Map Path */
         .map-path {
           display: flex;
           justify-content: space-around;
@@ -236,6 +286,11 @@ const MapPage: React.FC = () => {
           animation: pulse 2s infinite;
         }
 
+        @keyframes pulse {
+          0% { box-shadow: 0 0 10px #90caf9; }
+          100% { box-shadow: 0 0 25px #1976d2, 0 0 35px #1976d2; }
+        }
+
         .map-node:hover:not(.map-node--locked) {
           filter: brightness(1.1);
         }
@@ -267,17 +322,12 @@ const MapPage: React.FC = () => {
           animation: glow 3s infinite alternate;
         }
 
-        @keyframes pulse {
-          0% { box-shadow: 0 0 10px #90caf9; }
-          100% { box-shadow: 0 0 25px #1976d2, 0 0 35px #1976d2; }
-        }
-
         @keyframes glow {
           0% { opacity: 0.6; }
           100% { opacity: 1; }
         }
 
-        /* Loader & Error Styles */
+        /* Loader & Error */
         .map-loader, .map-error {
           text-align: center;
           padding: 2rem;
