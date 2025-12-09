@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import MapPage from './pages/MapPage';
 import ProblemPage from './pages/ProblemPage';
 import { useAnnouncements } from './hooks/useAnnouncements';
+import VictoryPage from './pages/VictoryPage';
 
 const App: React.FC = () => {
   const [appConfig, setAppConfig] = useState<SantaAppConfig | null>(null);
@@ -74,6 +75,7 @@ const App: React.FC = () => {
         <Route path="/" element={<LoginPage />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/problem/:stage/:index" element={<ProblemPage />} />
+        <Route path="/victory" element={<VictoryPage />} />
       </Routes>
 
       {/* Global Announcement Toast */}
