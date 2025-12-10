@@ -4,23 +4,44 @@ import { supabase } from '../services/supabase';
 const LeaderboardPage: React.FC = () => {
   const [teams, setTeams] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [eventOver, setEventOver] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchLeaderboard = async () => {
-      const {  data, error } = await supabase
+    const loadData = async () => {
+      // 1. Check if event is over
+      const { data: config, error: confErr } = await supabase
+        .from('santa_app_config')
+        .select('is_event_over')
+        .single();
+
+      if (confErr || !config?.is_event_over) {
+        setEventOver(false);
+        setError('Leaderboard will be available after the event ends.');
+        setLoading(false);
+        return;
+      }
+
+      setEventOver(true);
+
+      // 2. Fetch finished, non-disqualified teams
+      const { data, error: teamErr } = await supabase
         .from('santa_teams')
-        .select('name, join_code, total_score, finish_time_seconds, is_finished')
+        .select('id, name, join_code, total_score, finish_time_seconds')
         .eq('is_finished', true)
+        .eq('is_disqualified', false)
         .order('total_score', { ascending: false })
         .order('finish_time_seconds', { ascending: true });
 
-      if (!error) {
+      if (teamErr) {
+        setError('Failed to load leaderboard');
+      } else {
         setTeams(data || []);
       }
       setLoading(false);
     };
 
-    fetchLeaderboard();
+    loadData();
   }, []);
 
   // Format time
@@ -31,9 +52,25 @@ const LeaderboardPage: React.FC = () => {
     return `${mins}m ${secs}s`;
   };
 
+  if (!eventOver && !loading) {
+    return (
+      <div className="leaderboard-wrapper">
+        <h1>Leaderboard</h1>
+        <p style={{ textAlign: 'center', marginTop: '2rem' }}>{error}</p>
+        <button
+          onClick={() => (window.location.href = '/')}
+          className="btn-primary"
+          style={{ marginTop: '1rem' }}
+        >
+          Return Home
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="leaderboard-wrapper">
-      <h1>🏆 CodeSanta Leaderboard</h1>
+      <h1>CodeSanta Leaderboard</h1>
       <p className="leaderboard-subtitle">Top teams who saved Christmas!</p>
 
       {loading ? (
