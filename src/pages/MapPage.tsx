@@ -187,7 +187,7 @@ const MapPage: React.FC = () => {
         </svg>
 
         {/* Stage Buildings */}
-        {stages.map((stage, index) => {
+        {stages.map((stage, _) =>{
           const state = getStageState(stage.id);
           return (
             <div

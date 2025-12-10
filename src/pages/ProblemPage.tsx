@@ -99,8 +99,8 @@ const ProblemPage: React.FC = () => {
       setSubmitting(false);
       return;
     }
-
-    const { correct, nextUnlocked } = result.result;
+    
+    const { correct } = result.result;
 
     if (correct) {
       const nextIndex = currentIndex + 1;
