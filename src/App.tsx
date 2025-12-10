@@ -10,6 +10,7 @@ import ProblemPage from './pages/ProblemPage';
 import VictoryPage from './pages/VictoryPage';
 import AdminPage from './pages/AdminPage';
 import { useAnnouncements } from './hooks/useAnnouncements';
+import LeaderboardPage from './pages/LeaderboardPage';
 
 const App: React.FC = () => {
   const [appConfig, setAppConfig] = useState<SantaAppConfig | null>(null);
@@ -73,6 +74,7 @@ const App: React.FC = () => {
             <Route path="/problem/:stage/:index" element={<ProblemPage />} />
             <Route path="/victory" element={<VictoryPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
           </Routes>
         </div>
 

@@ -16,7 +16,7 @@ const VictoryPage: React.FC = () => {
 
       const { data, error } = await supabase
         .from('santa_teams')
-        .select('name, finish_time_seconds, bonus_points, solved_bonus, is_finished')
+        .select('name, finish_time_seconds, bonus_points, solved_bonus, total_score, is_finished')
         .eq('id', team.id)
         .single();
 
@@ -106,14 +106,22 @@ const VictoryPage: React.FC = () => {
             <h3>Team</h3>
             <p>{teamData.name || 'Anonymous Elves'}</p>
           </div>
+
           <div className="stat-card">
             <h3>Time</h3>
             <p>{timeStr}</p>
           </div>
+
+          <div className="stat-card">
+            <h3>Total Score</h3>
+            <p>{teamData.total_score || 0}</p>
+          </div>
+
           <div className="stat-card">
             <h3>Accuracy</h3>
             <p>10/10</p>
           </div>
+
           <div className="stat-card">
             <h3>Bonus</h3>
             <p>+{teamData.bonus_points || 0}</p>
