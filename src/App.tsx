@@ -9,13 +9,13 @@ import MapPage from './pages/MapPage';
 import ProblemPage from './pages/ProblemPage';
 import VictoryPage from './pages/VictoryPage';
 import AdminPage from './pages/AdminPage';
-import { useAnnouncements } from './hooks/useAnnouncements';
 import LeaderboardPage from './pages/LeaderboardPage';
+import { useAnnouncements } from './hooks/useAnnouncements';
 
 const App: React.FC = () => {
   const [appConfig, setAppConfig] = useState<SantaAppConfig | null>(null);
   const [loading, setLoading] = useState(true);
-  
+
   const { latestAnnouncement, dismiss } = useAnnouncements();
 
   useEffect(() => {
@@ -39,8 +39,8 @@ const App: React.FC = () => {
 
   if (loading) {
     return (
-      <div style={{ 
-        display: 'flex', 
+      <div style={{
+        display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
@@ -48,7 +48,11 @@ const App: React.FC = () => {
         gap: '1rem'
       }}>
         <div className="loading-spinner"></div>
-        <p style={{ fontFamily: 'Mountains of Christmas', fontSize: '1.5rem', color: '#ffd700' }}>
+        <p style={{
+          fontFamily: 'Mountains of Christmas',
+          fontSize: '1.5rem',
+          color: '#ffd700'
+        }}>
           Loading Santa's Workshop...
         </p>
       </div>
@@ -59,7 +63,8 @@ const App: React.FC = () => {
     return <MaintenancePage />;
   }
 
-  if (appConfig?.is_event_over) {
+  // Event over logic: allow leaderboard access even if event is over
+  if (appConfig?.is_event_over && window.location.pathname !== '/leaderboard') {
     return <EventOverPage />;
   }
 
