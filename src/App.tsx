@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage';
 import MapPage from './pages/MapPage';
 import ProblemPage from './pages/ProblemPage';
 import VictoryPage from './pages/VictoryPage';
+import AdminPage from './pages/AdminPage';
 
 import { useAnnouncements } from './hooks/useAnnouncements';
 
@@ -65,6 +66,7 @@ const App: React.FC = () => {
         <Route path="/map" element={<MapPage />} />
         <Route path="/problem/:stage/:index" element={<ProblemPage />} />
         <Route path="/victory" element={<VictoryPage />} />
+        <Route path="/admin" element={<AdminPage />} />
       </Routes>
 
       {/* Global Announcement Toast */}
