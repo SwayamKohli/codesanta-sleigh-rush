@@ -10,6 +10,7 @@ import ProblemPage from './pages/ProblemPage';
 import VictoryPage from './pages/VictoryPage';
 import AdminPage from './pages/AdminPage';
 import LeaderboardPage from './pages/LeaderboardPage';
+import HomePage from './pages/HomePage';
 import { useAnnouncements } from './hooks/useAnnouncements';
 
 const App: React.FC = () => {
@@ -73,6 +74,7 @@ const App: React.FC = () => {
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ flex: 1 }}>
           <Routes>
+            <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/" element={<LoginPage />} />
             <Route path="/map" element={<MapPage />} />
