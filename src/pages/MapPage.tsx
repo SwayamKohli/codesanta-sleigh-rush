@@ -1,3 +1,4 @@
+// src/pages/MapPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamProgress } from '../hooks/useTeamProgress';
@@ -128,6 +129,22 @@ const MapPage: React.FC = () => {
         ))}
       </div>
 
+      {/* Narrative Characters - Santa (top-left) & Grinch (bottom-right) */}
+      <div className="map-characters">
+        {/* Santa - Hope */}
+        <img
+          src="/Santa-removebg-preview.png"
+          alt="Santa's Workshop"
+          className="character santa-character"
+        />
+        {/* Grinch - Lurking */}
+        <img
+          src="/GrinchHD.png"
+          alt="The Grinch watching"
+          className="character grinch-character"
+        />
+      </div>
+
       {/* Header */}
       <div className="map-header">
         <h1 className="map-main-title">
@@ -187,7 +204,7 @@ const MapPage: React.FC = () => {
         </svg>
 
         {/* Stage Buildings */}
-        {stages.map((stage, _) =>{
+        {stages.map((stage, _) => {
           const state = getStageState(stage.id);
           return (
             <div
@@ -243,7 +260,8 @@ const MapPage: React.FC = () => {
           </button>
         </div>
       )}
-       <style>{`
+
+      <style>{`
         .map-wrapper {
           min-height: 100vh;
           background: linear-gradient(180deg, #0a1628 0%, #1a2f4a 50%, #2d4a6e 100%);
@@ -276,6 +294,51 @@ const MapPage: React.FC = () => {
           to {
             transform: translateY(100vh) rotate(360deg);
           }
+        }
+
+        /* Narrative Characters */
+        .map-characters {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          z-index: 2;
+        }
+
+        .character {
+          position: absolute;
+          opacity: 0.85;
+        }
+
+        .santa-character {
+          top: 20px;
+          left: 20px;
+          height: 80px;
+          width: auto;
+          filter: drop-shadow(0 4px 12px rgba(255, 215, 0, 0.6));
+          animation: santaGlow 3s ease-in-out infinite;
+        }
+
+        .grinch-character {
+          bottom: 20px;
+          right: 20px;
+          height: 70px;
+          width: auto;
+          opacity: 0.7;
+          filter: blur(1px) grayscale(30%) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+          animation: grinchLurk 4s ease-in-out infinite;
+        }
+
+        @keyframes santaGlow {
+          0%, 100% { filter: drop-shadow(0 4px 12px rgba(255, 215, 0, 0.6)); }
+          50% { filter: drop-shadow(0 4px 20px rgba(255, 215, 0, 0.9)); }
+        }
+
+        @keyframes grinchLurk {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.03) rotate(0.5deg); }
         }
 
         /* Header */
@@ -496,16 +559,6 @@ const MapPage: React.FC = () => {
           height: 100%;
           pointer-events: none;
           z-index: 1;
-        }
-
-        .dashed-path {
-          animation: pathDash 20s linear infinite;
-        }
-
-        @keyframes pathDash {
-          to {
-            stroke-dashoffset: -100;
-          }
         }
 
         /* Stage Buildings */
@@ -774,110 +827,33 @@ const MapPage: React.FC = () => {
 
         /* Responsive Design */
         @media (max-width: 768px) {
-          .map-landscape {
-            height: 500px;
-          }
-
-          .house {
-            width: 80px;
-          }
-
-          .roof {
-            border-left: 48px solid transparent;
-            border-right: 48px solid transparent;
-            border-bottom: 40px solid #c41e3a;
-          }
-
-          .snow-cap {
-            left: -48px;
-            width: 96px;
-          }
-
-          .house-body {
-            width: 80px;
-            height: 56px;
-          }
-
-          .window {
-            width: 16px;
-            height: 20px;
-          }
-
-          .door {
-            width: 24px;
-            height: 32px;
-            font-size: 1.2rem;
-          }
-
-          .stage-label {
-            font-size: 0.75rem;
-            padding: 0.4rem 0.8rem;
-          }
-
-          .tree {
-            font-size: 1.5rem;
-          }
-
-          .bonus-button {
-            font-size: 1rem;
-            padding: 0.8rem 2rem;
-          }
+          .santa-character { height: 60px; top: 10px; left: 10px; }
+          .grinch-character { height: 50px; bottom: 10px; right: 10px; }
+          .map-landscape { height: 500px; }
+          .house { width: 80px; }
+          .roof { border-left: 48px solid transparent; border-right: 48px solid transparent; border-bottom: 40px solid #c41e3a; }
+          .snow-cap { left: -48px; width: 96px; }
+          .house-body { width: 80px; height: 56px; }
+          .window { width: 16px; height: 20px; }
+          .door { width: 24px; height: 32px; font-size: 1.2rem; }
+          .stage-label { font-size: 0.75rem; padding: 0.4rem 0.8rem; }
+          .tree { font-size: 1.5rem; }
+          .bonus-button { font-size: 1rem; padding: 0.8rem 2rem; }
         }
 
         @media (max-width: 480px) {
-          .map-landscape {
-            height: 400px;
-          }
-
-          .house {
-            width: 60px;
-          }
-
-          .roof {
-            border-left: 36px solid transparent;
-            border-right: 36px solid transparent;
-            border-bottom: 30px solid #c41e3a;
-          }
-
-          .snow-cap {
-            left: -36px;
-            width: 72px;
-            height: 8px;
-          }
-
-          .house-body {
-            width: 60px;
-            height: 42px;
-            padding: 6px;
-          }
-
-          .window {
-            width: 12px;
-            height: 15px;
-          }
-
-          .door {
-            width: 18px;
-            height: 24px;
-            font-size: 1rem;
-          }
-
-          .stage-label {
-            font-size: 0.65rem;
-            bottom: -30px;
-          }
-
-          .stage-badge {
-            width: 24px;
-            height: 24px;
-            top: -10px;
-            right: -10px;
-          }
-
-          .stage-badge svg {
-            width: 12px;
-            height: 12px;
-          }
+          .santa-character { height: 50px; top: 5px; left: 5px; }
+          .grinch-character { height: 40px; bottom: 5px; right: 5px; filter: blur(0.5px) grayscale(40%); }
+          .map-landscape { height: 400px; }
+          .house { width: 60px; }
+          .roof { border-left: 36px solid transparent; border-right: 36px solid transparent; border-bottom: 30px solid #c41e3a; }
+          .snow-cap { left: -36px; width: 72px; height: 8px; }
+          .house-body { width: 60px; height: 42px; padding: 6px; }
+          .window { width: 12px; height: 15px; }
+          .door { width: 18px; height: 24px; font-size: 1rem; }
+          .stage-label { font-size: 0.65rem; bottom: -30px; }
+          .stage-badge { width: 24px; height: 24px; top: -10px; right: -10px; }
+          .stage-badge svg { width: 12px; height: 12px; }
         }
       `}</style>
     </div>

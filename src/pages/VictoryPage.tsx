@@ -85,16 +85,13 @@ const VictoryPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Sleigh Launch Scene */}
-      <div className="launch-scene">
-        <div className="santa-hat">🎅</div>
-        <div className="sleigh">🛷</div>
-        <div className="reindeer">🦌🦌🦌</div>
-        <div className="trail">
-          {[...Array(10)].map((_, i) => (
-            <div key={i} className="sparkle"></div>
-          ))}
-        </div>
+      {/* Centered Sleigh GIF — The Hero Visual */}
+      <div className="sleigh-gif-container">
+        <img
+          src="/santa-deers-sleigh.gif"
+          alt="Santa's sleigh launching with reindeer"
+          className="sleigh-gif"
+        />
       </div>
 
       <div className="victory-content">
@@ -151,6 +148,9 @@ const VictoryPage: React.FC = () => {
           position: relative;
           overflow: hidden;
           padding: 2rem 1.5rem;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
         }
 
         /* Snow */
@@ -175,75 +175,34 @@ const VictoryPage: React.FC = () => {
           to { transform: translateY(100vh) rotate(360deg); }
         }
 
-        /* Launch Scene */
-        .launch-scene {
-          position: relative;
-          height: 200px;
+        /* Sleigh GIF */
+        .sleigh-gif-container {
           margin: 2rem 0;
           z-index: 2;
-        }
-        .santa-hat {
-          position: absolute;
-          top: 20%;
-          left: 10%;
-          font-size: 2.5rem;
-          animation: float 3s ease-in-out infinite;
-        }
-        .sleigh {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          font-size: 4rem;
-          animation: launch 8s ease-out infinite;
-        }
-        .reindeer {
-          position: absolute;
-          top: 40%;
-          left: 65%;
-          font-size: 1.8rem;
-          white-space: nowrap;
-          animation: fly 8s ease-out infinite;
-        }
-        .trail {
-          position: absolute;
-          top: 55%;
-          left: 55%;
           display: flex;
-          gap: 4px;
-        }
-        .sparkle {
-          width: 6px;
-          height: 6px;
-          background: #ffd700;
-          border-radius: 50%;
-          animation: twinkle 1.5s infinite;
+          justify-content: center;
         }
 
-        @keyframes launch {
-          0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
-          20% { opacity: 1; }
-          100% { transform: translate(calc(100vw - 300px), -100px) scale(1); opacity: 0.8; }
+        .sleigh-gif {
+          max-height: 280px;
+          width: auto;
+          border-radius: 12px;
+          box-shadow: 0 10px 30px rgba(255, 215, 0, 0.6);
+          filter: drop-shadow(0 8px 20px rgba(255, 107, 53, 0.5));
+          animation: floatGif 3s ease-in-out infinite;
         }
-        @keyframes fly {
-          0% { transform: translateX(0); opacity: 0; }
-          20% { opacity: 1; }
-          100% { transform: translateX(calc(100vw - 400px)); opacity: 0.8; }
-        }
-        @keyframes float {
+
+        @keyframes floatGif {
           0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-12px); }
-        }
-        @keyframes twinkle {
-          0%, 100% { opacity: 0.3; transform: scale(0.8); }
-          50% { opacity: 1; transform: scale(1.2); }
+          50% { transform: translateY(-15px); }
         }
 
         /* Content */
         .victory-content {
           text-align: center;
           z-index: 3;
-          position: relative;
+          max-width: 900px;
+          width: 100%;
         }
         .victory-title {
           font-family: 'Mountains of Christmas', cursive;
@@ -289,6 +248,7 @@ const VictoryPage: React.FC = () => {
           margin: 1.5rem 0;
           font-size: 1.1rem;
           animation: badgeGlow 2s ease-in-out infinite;
+          box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5);
         }
         @keyframes badgeGlow {
           0%, 100% { box-shadow: 0 0 10px rgba(255,215,0,0.6); }
@@ -300,6 +260,17 @@ const VictoryPage: React.FC = () => {
           font-size: 1.1rem;
           font-weight: 700;
           border-radius: 50px;
+          background: linear-gradient(135deg, #ffd700 0%, #ff6b35 100%);
+          color: #0a1628;
+          border: none;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 0 6px 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .victory-btn:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 25px rgba(255, 215, 0, 0.7);
         }
 
         .victory-loader {
@@ -320,6 +291,15 @@ const VictoryPage: React.FC = () => {
         @media (max-width: 768px) {
           .victory-title { font-size: 2.2rem; }
           .stat-card { min-width: 90px; padding: 0.8rem; }
+          .sleigh-gif { max-height: 220px; }
+        }
+
+        @media (max-width: 480px) {
+          .victory-title { font-size: 1.8rem; }
+          .victory-subtitle { font-size: 1rem; }
+          .stat-card { min-width: 80px; padding: 0.7rem; font-size: 0.9rem; }
+          .sleigh-gif { max-height: 180px; }
+          .golden-sleigh-badge { padding: 0.5rem 1.5rem; font-size: 1rem; }
         }
       `}
       </style>

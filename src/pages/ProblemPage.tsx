@@ -19,6 +19,8 @@ const ProblemPage: React.FC = () => {
   const [showSantaHint, setShowSantaHint] = useState(false);
   const [showGrinchHint, setShowGrinchHint] = useState(false);
   const [showStageComplete, setShowStageComplete] = useState(false);
+  const [showSantaGif, setShowSantaGif] = useState(false);
+  const [showGrinchGif, setShowGrinchGif] = useState(false);
 
   const { attempts } = useProblemProgress(stage!);
 
@@ -57,6 +59,8 @@ const ProblemPage: React.FC = () => {
       setHintUsed(null);
       setShowSantaHint(false);
       setShowGrinchHint(false);
+      setShowSantaGif(false);
+      setShowGrinchGif(false);
       setShowStageComplete(false);
     };
 
@@ -68,10 +72,16 @@ const ProblemPage: React.FC = () => {
 
     if (type === 'santa') {
       setShowSantaHint(true);
+      setShowSantaGif(true);
       setHintUsed('santa');
+      // Auto-hide GIF after 4 seconds
+      setTimeout(() => setShowSantaGif(false), 4000);
     } else {
       setShowGrinchHint(true);
+      setShowGrinchGif(true);
       setHintUsed('grinch');
+      // Auto-hide GIF after 4 seconds
+      setTimeout(() => setShowGrinchGif(false), 4000);
     }
   };
 
@@ -345,6 +355,26 @@ const ProblemPage: React.FC = () => {
               <p>{grinchHint}</p>
             </div>
           )}
+
+          {/* Animated GIFs for Hints */}
+          {(showSantaGif || showGrinchGif) && (
+            <div className="hint-gif-container">
+              {showSantaGif && (
+                <img
+                  src="/santa-christmas-gifts.gif"
+                  alt="Santa giving gifts"
+                  className="hint-gif santa-gif"
+                />
+              )}
+              {showGrinchGif && (
+                <img
+                  src="/GrinchHehe.gif"
+                  alt="Grinch laughing"
+                  className="hint-gif grinch-gif"
+                />
+              )}
+            </div>
+          )}
         </div>
 
         {attempts.length > 0 && (
@@ -395,7 +425,7 @@ const ProblemPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Embedded Styles (minimal, theme-aware) */}
+      {/* Embedded Styles */}
       <style>{`
         .problem-wrapper {
           min-height: 100vh;
@@ -457,7 +487,7 @@ const ProblemPage: React.FC = () => {
           font-weight: 600;
         }
 
-        /* Rest of your existing styles remain unchanged */
+        /* Stage Complete Overlay */
         .stage-complete-overlay {
           position: fixed;
           inset: 0;
@@ -874,6 +904,26 @@ const ProblemPage: React.FC = () => {
           line-height: 1.6;
         }
 
+        /* NEW: Hint GIF Styles */
+        .hint-gif-container {
+          display: flex;
+          justify-content: center;
+          margin: 1.5rem 0;
+        }
+
+        .hint-gif {
+          max-height: 120px;
+          width: auto;
+          border-radius: 8px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+          animation: fadeInGif 0.3s ease-out;
+        }
+
+        @keyframes fadeInGif {
+          from { opacity: 0; transform: scale(0.9); }
+          to { opacity: 1; transform: scale(1); }
+        }
+
         .attempts-history {
           margin-bottom: 1.5rem;
           padding: 1rem;
@@ -1014,6 +1064,7 @@ const ProblemPage: React.FC = () => {
           .problem-header { flex-direction: column; align-items: flex-start; }
           .stage-progress { width: 100%; justify-content: space-between; }
           .hints-container { grid-template-columns: 1fr; }
+          .hint-gif { max-height: 100px; }
           .stage-complete-modal { padding: 2rem 1.5rem; }
         }
 
@@ -1023,6 +1074,7 @@ const ProblemPage: React.FC = () => {
           .submit-btn { font-size: 1.1rem; padding: 1rem 1.5rem; }
           .stage-name { display: none; }
           .problem-counter { font-size: 0.85rem; padding: 0.4rem 0.8rem; }
+          .hint-gif { max-height: 80px; }
         }
       `}</style>
     </div>
