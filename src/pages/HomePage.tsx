@@ -44,7 +44,7 @@ const HomePage: React.FC = () => {
     { name: 'Candyhouse Cottage', icon: '🍬', gradient: 'from-pink-500 to-red-500' },
     { name: 'Snowflake Workshop', icon: '❄️', gradient: 'from-blue-400 to-cyan-300' },
     { name: 'Reindeer Training Barn', icon: '🦌', gradient: 'from-amber-600 to-orange-500' },
-    { name: 'Santa\'s Headquarters', icon: '🎅', gradient: 'from-red-600 to-red-700' }
+    { name: "Santa's Headquarters", icon: '🎅', gradient: 'from-red-600 to-red-700' }
   ];
 
   return (
@@ -119,23 +119,36 @@ const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Hero Visual with Logo */}
+        {/* Hero Visual - CLEANED AND REPOSITIONED (NO GIF) */}
         <div className="hero-visual">
+          
+          {/* Logo (Center Focal Point) */}
           <div className="club-logo-container">
             <img 
-              src="/CodeSanta ACPC Logo.jpg" 
+              src="/CodeSanta ACPC Logo.png" 
               alt="CodeSanta ACPC Logo" 
               className="club-logo"
             />
           </div>
-          <div className="santa-sleigh">
-            <div className="sleigh-wrapper">🛷</div>
-            <div className="reindeer-group">
-              <span className="reindeer r1">🦌</span>
-              <span className="reindeer r2">🦌</span>
-              <span className="reindeer r3">🦌</span>
-            </div>
+
+          {/* Grinch (Left Side) */}
+          <div className="character grinch-character">
+            <img 
+              src="/GrinchHD.png" 
+              alt="The Grinch" 
+              className="character-img"
+            />
           </div>
+
+          {/* Santa (Right Side) */}
+          <div className="character santa-character">
+            <img 
+              src="/Santa-removebg-preview.png" 
+              alt="Santa with gifts" 
+              className="character-img"
+            />
+          </div>
+
           <div className="floating-icons">
             <div className="float-icon icon-1">💻</div>
             <div className="float-icon icon-2">⭐</div>
@@ -293,7 +306,7 @@ const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Embedded Styles */}
+      {/* Embedded Styles - FINAL ELEGANT CSS (NO GIF CSS) */}
       <style>{`
         * {
           margin: 0;
@@ -502,24 +515,60 @@ const HomePage: React.FC = () => {
           background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.3), transparent);
         }
 
-        /* Hero Visual */
+        /* Hero Visual - ELEGANT PLACEMENT (NO GIF) */
         .hero-visual {
           flex: 1;
           position: relative;
           min-height: 400px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 2rem;
+          /* Use relative sizing and positioning for absolute children */
+          z-index: 2;
+        }
+        
+        /* Characters are positioned absolutely within the hero-visual flex item */
+        .character {
+          position: absolute; 
+          z-index: 3;
+          /* Subtle float animation */
+          animation: characterFloat 6s ease-in-out infinite; 
+          pointer-events: none; /* Allow clicks on elements behind characters */
         }
 
+        @keyframes characterFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* Positioning Grinch (Top Left of visual area) */
+        .grinch-character {
+          top: 50px;
+          left: -40px;
+        }
+
+        /* Positioning Santa (Bottom Right of visual area) */
+        .santa-character {
+          bottom: 0px;
+          right: -40px;
+        }
+
+        .character-img {
+          height: 120px;
+          width: auto;
+          /* Drop shadow looks great on transparent backgrounds */
+          filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6));
+        }
+
+        /* Logo positioning (Center Focal Point) */
         .club-logo-container {
-          margin-bottom: 1rem;
+          position: absolute; 
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%); /* Center perfectly */
+          z-index: 4;
+          margin: 0; 
         }
 
         .club-logo {
-          height: 200px;
+          height: 250px; /* Larger as the focal point */
           width: auto;
           filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
           animation: logoGlow 3s ease-in-out infinite;
@@ -527,52 +576,19 @@ const HomePage: React.FC = () => {
 
         @keyframes logoGlow {
           0%, 100% { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4)); }
-          50% { filter: drop-shadow(0 4px 25px rgba(255, 215, 0, 0.6)); }
+          50% { filter: drop-shadow(0 4px 35px rgba(255, 215, 0, 0.9)); } 
         }
 
-        .santa-sleigh {
-          position: relative;
-          animation: sleighFloat 4s ease-in-out infinite;
-        }
-
-        @keyframes sleighFloat {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-20px); }
-        }
-
-        .sleigh-wrapper {
-          font-size: 8rem;
-          filter: drop-shadow(0 10px 30px rgba(255, 215, 0, 0.4));
-        }
-
-        .reindeer-group {
-          position: absolute;
-          top: -30px;
-          right: 100%;
-          display: flex;
-          gap: 1rem;
-        }
-
-        .reindeer {
-          font-size: 3rem;
-          animation: reindeerBounce 1s ease-in-out infinite;
-        }
-
-        .r1 { animation-delay: 0s; }
-        .r2 { animation-delay: 0.2s; }
-        .r3 { animation-delay: 0.4s; }
-
-        @keyframes reindeerBounce {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-        }
-
+        /* Removed sleigh-animation and sleigh-gif CSS */
+        
         .floating-icons {
           position: absolute;
           top: 0;
           left: 0;
           right: 0;
           bottom: 0;
+          z-index: 0;
+          pointer-events: none;
         }
 
         .float-icon {
@@ -1053,8 +1069,45 @@ const HomePage: React.FC = () => {
             justify-content: center;
           }
 
+          /* On tablets/mobile, visual elements stack above content, centered */
           .hero-visual {
+            position: relative;
+            width: 100%;
             order: -1;
+            min-height: 250px; /* Adjust height for the large logo */
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            padding: 0;
+            margin-top: 2rem;
+          }
+          
+          .club-logo-container {
+            position: relative;
+            top: auto;
+            left: auto;
+            transform: none;
+          }
+          .club-logo {
+            height: 180px;
+          }
+
+          /* Grinch/Santa positioning: place them absolutely on the sides of the smaller hero-visual container */
+          .character {
+            animation: none; /* Disable float on mobile */
+          }
+          .grinch-character {
+            top: 20px;
+            left: 0px;
+            transform: none;
+          }
+          .santa-character {
+            bottom: 20px;
+            right: 0px;
+            transform: none;
+          }
+          .character-img {
+            height: 90px;
           }
 
           .connector-line {
@@ -1069,7 +1122,14 @@ const HomePage: React.FC = () => {
         @media (max-width: 768px) {
           .hero-section {
             padding: 3rem 1.5rem;
-            min-height: auto;
+          }
+
+          .club-logo {
+            height: 150px;
+          }
+
+          .character-img {
+            height: 70px;
           }
 
           .features-section,
@@ -1094,18 +1154,6 @@ const HomePage: React.FC = () => {
 
           .stat-label {
             font-size: 0.8rem;
-          }
-
-          .sleigh-wrapper {
-            font-size: 5rem;
-          }
-
-          .reindeer {
-            font-size: 2rem;
-          }
-
-          .club-logo {
-            height: 60px;
           }
 
           .features-grid {
@@ -1156,6 +1204,13 @@ const HomePage: React.FC = () => {
         @media (max-width: 480px) {
           .hero-section {
             padding: 2rem 1rem;
+          }
+
+          .club-logo {
+            height: 120px;
+          }
+          .character-img {
+            height: 50px;
           }
 
           .hero-badge {
@@ -1231,10 +1286,6 @@ const HomePage: React.FC = () => {
             flex-direction: column;
             gap: 1rem;
             align-items: center;
-          }
-
-          .club-logo {
-            height: 50px;
           }
         }
       `}</style>
