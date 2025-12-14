@@ -5,7 +5,7 @@ import { getStoredTeam } from '../services/auth';
 const VictoryPage: React.FC = () => {
   const [teamData, setTeamData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-
+  
   useEffect(() => {
     const loadTeamData = async () => {
       const team = getStoredTeam();
@@ -59,10 +59,12 @@ const VictoryPage: React.FC = () => {
     );
   }
 
+  // Use stored finish_time_seconds — NO recalculation
   const totalSec = teamData.finish_time_seconds || 0;
   const minutes = Math.floor(totalSec / 60);
   const seconds = totalSec % 60;
   const timeStr = `${minutes}m ${seconds}s`;
+
   const bonusFromGifts = (teamData.bonus_points || 0) - (teamData.solved_bonus ? 50 : 0);
   const bonusFromRescue = teamData.solved_bonus ? 50 : 0;
 
@@ -137,7 +139,7 @@ const VictoryPage: React.FC = () => {
           View Map
         </button>
       </div>
-
+      
       <style>
         {`
         .victory-wrapper {
