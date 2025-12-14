@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { supabase } from './services/supabase';
 import { type SantaAppConfig } from './types';
@@ -13,7 +13,7 @@ import LeaderboardPage from './pages/LeaderboardPage';
 import HomePage from './pages/HomePage';
 import { useAnnouncements } from './hooks/useAnnouncements';
 
-const App: React.FC = () => {
+const App = () => {
   const [appConfig, setAppConfig] = useState<SantaAppConfig | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -60,8 +60,18 @@ const App: React.FC = () => {
     );
   }
 
+  /* ===============================
+     🔐 MAINTENANCE MODE BYPASS
+     =============================== */
   if (appConfig?.is_maintenance) {
-    return <MaintenancePage />;
+    const isAdminBypass =
+      localStorage.getItem('santa_admin_bypass') ===
+      import.meta.env.VITE_ADMIN_PASSWORD;
+
+    if (!isAdminBypass) {
+      return <MaintenancePage />;
+    }
+    // else: admin continues normally
   }
 
   // Event over logic: allow leaderboard access even if event is over
@@ -76,7 +86,6 @@ const App: React.FC = () => {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/" element={<LoginPage />} />
             <Route path="/map" element={<MapPage />} />
             <Route path="/problem/:stage/:index" element={<ProblemPage />} />
             <Route path="/victory" element={<VictoryPage />} />
