@@ -3,6 +3,7 @@ export interface SantaTeam {
   join_code: string;
   name?: string | null;
   created_at: string;
+  started_at: string | null;
 }
 
 export interface SantaAppConfig {
@@ -14,6 +15,7 @@ export interface SantaTeamWithStage extends SantaTeam {
   solved_bonus: any;
   unlocked_bonus: SantaTeamWithStage | null;
   current_stage: string;
+  is_finished: boolean;
 }
 
 export interface SantaProblemSubmissionResult {
