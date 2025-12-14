@@ -1,4 +1,5 @@
 import { getStoredTeam } from './auth';
+import { supabase } from './supabase';
 
 const EDGE_FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/validate-answer`;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY; // Safe to use in frontend
@@ -14,6 +15,24 @@ export const submitAnswer = async (
   }
 
   try {
+    // Set started_at on FIRST attempt
+    if (!team.started_at) {
+      const startedAt = new Date().toISOString();
+
+      const { error: startErr } = await supabase
+        .from('santa_teams')
+        .update({ started_at: startedAt })
+        .eq('id', team.id);
+
+      if (!startErr) {
+        // Update local team data
+        const updatedTeam = { ...team, started_at: startedAt };
+        localStorage.setItem('santa_team', JSON.stringify(updatedTeam));
+      } else {
+        console.error('Failed to set started_at:', startErr);
+      }
+    }
+
     const response = await fetch(EDGE_FN_URL, {
       method: 'POST',
       headers: {

@@ -4,11 +4,15 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { submitAnswer } from '../services/problem';
 import { useProblemProgress } from '../hooks/useProblemProgress';
+import { useTeamProgress as useTeam } from '../hooks/useTeamProgress'; 
 import type { SantaProblemMeta } from '../types';
 
 const ProblemPage: React.FC = () => {
   const { stage, index } = useParams<{ stage: string; index: string }>();
   const navigate = useNavigate();
+
+  // Hook to get team data
+  const { team } = useTeam(); 
 
   const [problem, setProblem] = useState<SantaProblemMeta | null>(null);
   const [answer, setAnswer] = useState('');
@@ -39,6 +43,12 @@ const ProblemPage: React.FC = () => {
     const fetchProblem = async () => {
       if (!stage || !index) return;
 
+      // Block Access to HQ if Already Finished
+      if (stage === 'hq' && team?.is_finished) {
+        navigate('/victory');
+        return;
+      }
+
       const { data, error } = await supabase
         .from('santa_problem_meta')
         .select('*')
@@ -65,7 +75,7 @@ const ProblemPage: React.FC = () => {
     };
 
     fetchProblem();
-  }, [stage, index]);
+  }, [stage, index, team]); // <-- team added to dependencies
 
   const handleHint = (type: 'santa' | 'grinch') => {
     if (hintUsed) return;
@@ -371,6 +381,7 @@ const ProblemPage: React.FC = () => {
                   src="/GrinchHehe.gif"
                   alt="Grinch laughing"
                   className="hint-gif grinch-gif"
+                  style={{ transform: 'scaleX(-1)' }} // Flip Grinch to face content
                 />
               )}
             </div>
@@ -1066,6 +1077,16 @@ const ProblemPage: React.FC = () => {
           .hints-container { grid-template-columns: 1fr; }
           .hint-gif { max-height: 100px; }
           .stage-complete-modal { padding: 2rem 1.5rem; }
+          
+          /* Adjustments for smaller screen characters */
+          .grinch-character {
+            bottom: 10px;
+            right: 10px;
+          }
+          .grinch-text {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.5rem;
+          }
         }
 
         @media (max-width: 480px) {
