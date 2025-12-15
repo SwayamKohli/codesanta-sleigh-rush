@@ -1,4 +1,5 @@
 export interface SantaTeam {
+  is_finished: boolean;
   id: string;
   join_code: string;
   name?: string | null;

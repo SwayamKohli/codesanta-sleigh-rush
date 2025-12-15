@@ -2,7 +2,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTeamProgress } from '../hooks/useTeamProgress';
+import { getStoredTeam } from '../services/auth'; 
+import { supabase } from '../services/supabase'; 
 import { Gift, Sparkles, Lock, CheckCircle, Star } from 'lucide-react';
+
+const stages = [
+    // Added maxIndex for use in calculation
+    { id: 'candyhouse', name: 'Candyhouse Cottage', icon: '🍬', maxIndex: 3, position: { top: '65%', left: '15%' } },
+    { id: 'snowflake', name: 'Snowflake Workshop', icon: '❄️', maxIndex: 3, position: { top: '45%', left: '35%' } },
+    { id: 'barn', name: 'Reindeer Training Barn', icon: '🦌', maxIndex: 3, position: { top: '30%', left: '60%' } },
+    { id: 'hq', name: "Santa's Headquarters", icon: '🎅', maxIndex: 1, position: { top: '20%', left: '80%' } },
+    // Bonus stage is typically handled separately in UI logic
+]; 
 
 const MapPage: React.FC = () => {
   const { team, loading, error, refetch } = useTeamProgress();
@@ -22,7 +33,7 @@ const MapPage: React.FC = () => {
 
   // Gift code redemption
   const handleRedeem = async () => {
-    const teamData = JSON.parse(localStorage.getItem('santa_team') || 'null');
+    const teamData = getStoredTeam();
     if (!teamData || !giftCode.trim()) {
       setRedeemFeedback({ type: 'error', message: 'No team or code provided' });
       return;
@@ -83,14 +94,6 @@ const MapPage: React.FC = () => {
       </div>
     );
 
-  // Stage definitions with positions & icons
-  const stages = [
-    { id: 'candyhouse', name: 'Candyhouse Cottage', icon: '🍬', position: { top: '65%', left: '15%' } },
-    { id: 'snowflake', name: 'Snowflake Workshop', icon: '❄️', position: { top: '45%', left: '35%' } },
-    { id: 'barn', name: 'Reindeer Training Barn', icon: '🦌', position: { top: '30%', left: '60%' } },
-    { id: 'hq', name: "Santa's Headquarters", icon: '🎅', position: { top: '20%', left: '80%' } },
-  ];
-
   // Determine visual state
   const getStageState = (stageId: string) => {
     if (stageId === team.current_stage) return 'active';
@@ -101,11 +104,48 @@ const MapPage: React.FC = () => {
     return 'locked';
   };
 
-  // Navigate to problem
-  const handleStageClick = (stageId: string) => {
+  // Navigate to problem 
+  const handleStageClick = async (stageId: string) => {
     const state = getStageState(stageId);
     if (state === 'active' || state === 'unlocked') {
-      navigate(`/problem/${stageId}/1`);
+        
+        // --- FIX: Determine next unsolved problem in this stage ---
+        const stageConfig = stages.find(s => s.id === stageId);
+        if (!stageConfig) return;
+
+        // 1. Fetch all problem IDs for the current stage
+        const { data: problemIds, error: idErr } = await supabase
+            .from('santa_problem_meta')
+            .select('id')
+            .eq('stage_id', stageId)
+            .neq('index', 0);
+        
+        if (idErr || !problemIds) {
+            console.error('Problem ID fetch error:', idErr);
+            return;
+        }
+        
+        const stageProblemIds = problemIds.map(p => p.id);
+
+        // 2. Count the number of correct attempts for problems in this stage
+        const { data: correctAttempts, error: attErr } = await supabase
+            .from('santa_attempts')
+            .select('problem_id')
+            .eq('team_id', team.id)
+            .eq('is_correct', true)
+            .in('problem_id', stageProblemIds);
+
+        if (attErr) {
+            console.error('Attempts fetch error:', attErr);
+            return;
+        }
+
+        const solvedCount = correctAttempts?.length || 0;
+        // The next problem is solved_count + 1, capped at the max index for the stage
+        const nextProblemIndex = Math.min(solvedCount + 1, stageConfig.maxIndex);
+
+        // Navigate to the next unsolved problem
+        navigate(`/problem/${stageId}/${nextProblemIndex}`);
     }
   };
 
