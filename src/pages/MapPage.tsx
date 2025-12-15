@@ -226,14 +226,21 @@ const MapPage: React.FC = () => {
                 <div className="tree tree-4">🎄</div>
                 <div className="tree tree-5">🌲</div>
 
-                {/* Path */}
+                {/* Path - Sleigh Tracks */}
                 <svg className="path-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <path
                         d="M 15 65 Q 25 55, 35 45 T 60 30 T 80 20"
                         fill="none"
-                        stroke="rgba(255, 255, 255, 0.3)"
-                        strokeWidth="0.5"
-                        strokeDasharray="2,2"
+                        stroke="rgba(255, 255, 255, 0.4)"
+                        strokeWidth="0.8"
+                        strokeDasharray="4,3"
+                    />
+                    <path
+                        d="M 15 66 Q 25 56, 35 46 T 60 31 T 80 21"
+                        fill="none"
+                        stroke="rgba(255, 255, 255, 0.25)"
+                        strokeWidth="0.6"
+                        strokeDasharray="4,3"
                     />
                 </svg>
 
@@ -526,9 +533,32 @@ const MapPage: React.FC = () => {
                     max-width: 1200px;
                     height: 600px;
                     margin: 0 auto;
-                    background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.05) 100%);
+                    background: linear-gradient(180deg, 
+                        transparent 0%, 
+                        rgba(255, 255, 255, 0.02) 50%,
+                        rgba(255, 255, 255, 0.05) 100%);
                     border-radius: 20px;
                     z-index: 5;
+                    overflow: hidden;
+                }
+
+                /* Add falling snow effect inside map */
+                .map-landscape::before {
+                    content: '❄️ ❄️ ❄️ ❄️ ❄️ ❄️ ❄️ ❄️ ❄️ ❄️';
+                    position: absolute;
+                    top: -20px;
+                    left: 0;
+                    width: 200%;
+                    font-size: 1rem;
+                    color: rgba(255, 255, 255, 0.6);
+                    animation: snowDrift 25s linear infinite;
+                    pointer-events: none;
+                    z-index: 100;
+                }
+
+                @keyframes snowDrift {
+                    0% { transform: translateX(0) translateY(0); }
+                    100% { transform: translateX(-50%) translateY(620px); }
                 }
 
                 /* Hills */
@@ -543,21 +573,21 @@ const MapPage: React.FC = () => {
                     left: -10%;
                     width: 40%;
                     height: 180px;
-                    background: linear-gradient(180deg, #1a3c2a 0%, #0c2e1c 100%);
+                    background: linear-gradient(180deg, #2d5a3d 0%, #1a3c2a 50%, #0c2e1c 100%);
                 }
 
                 .hill-2 {
                     left: 25%;
                     width: 50%;
                     height: 220px;
-                    background: linear-gradient(180deg, #1a3c2a 0%, #0c2e1c 100%);
+                    background: linear-gradient(180deg, #2d5a3d 0%, #1a3c2a 50%, #0c2e1c 100%);
                 }
 
                 .hill-3 {
                     right: -10%;
                     width: 45%;
                     height: 160px;
-                    background: linear-gradient(180deg, #1a3c2a 0%, #0c2e1c 100%);
+                    background: linear-gradient(180deg, #2d5a3d 0%, #1a3c2a 50%, #0c2e1c 100%);
                 }
 
                 /* Trees */
@@ -567,6 +597,12 @@ const MapPage: React.FC = () => {
                     animation: sway 3s ease-in-out infinite;
                     opacity: 0.7;
                     filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.5));
+                    transition: transform 0.3s ease;
+                }
+
+                .tree:hover {
+                    transform: scale(1.1) rotate(5deg);
+                    opacity: 0.9;
                 }
 
                 .tree-1 { bottom: 15%; left: 8%; animation-delay: 0s; }
@@ -589,6 +625,16 @@ const MapPage: React.FC = () => {
                     height: 100%;
                     pointer-events: none;
                     z-index: 1;
+                }
+
+                /* Sleigh Tracks */
+                .path-svg path {
+                    animation: dashMove 20s linear infinite;
+                }
+
+                @keyframes dashMove {
+                    0% { stroke-dashoffset: 0; }
+                    100% { stroke-dashoffset: 100; }
                 }
 
                 /* Stage Buildings */
@@ -620,29 +666,31 @@ const MapPage: React.FC = () => {
 
                 .roof {
                     position: relative;
-                    width: 0;
-                    height: 0;
-                    border-left: 60px solid transparent;
-                    border-right: 60px solid transparent;
-                    border-bottom: 50px solid #c41e3a;
+                    width: 120px;
+                    height: 50px;
+                    background: #c41e3a;
+                    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
                     margin: 0 auto;
                     filter: drop-shadow(0 -2px 4px rgba(0, 0, 0, 0.3));
+                    left: 50%;
+                    transform: translateX(-50%);
                 }
 
                 .chimney {
                     position: absolute;
-                    top: -15px;
-                    right: 15px;
+                    top: 8px;
+                    right: 25px;
                     width: 12px;
-                    height: 20px;
+                    height: 18px;
                     background: #8b4513;
                     border-radius: 2px 2px 0 0;
+                    box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.3);
                 }
 
                 .snow-cap {
                     position: absolute;
-                    top: -5px;
-                    left: -60px;
+                    top: -3px;
+                    left: 0;
                     width: 120px;
                     height: 10px;
                     background: white;
@@ -660,6 +708,7 @@ const MapPage: React.FC = () => {
                     justify-content: space-around;
                     align-items: center;
                     padding: 10px;
+                    border: 2px solid rgba(139, 26, 46, 0.8);
                 }
 
                 .window {
@@ -682,13 +731,26 @@ const MapPage: React.FC = () => {
                 .door {
                     width: 30px;
                     height: 40px;
-                    background: #5d4037;
+                    background: linear-gradient(180deg, #6d4c41 0%, #4e342e 100%);
                     border: 2px solid #3e2723;
                     border-radius: 8px 8px 0 0;
                     display: flex;
                     align-items: center;
                     justify-content: center;
                     font-size: 1.5rem;
+                    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+                }
+
+                .door::before {
+                    content: '';
+                    position: absolute;
+                    top: 50%;
+                    right: 2px;
+                    width: 4px;
+                    height: 4px;
+                    background: #ffd700;
+                    border-radius: 50%;
+                    box-shadow: 0 0 4px rgba(255, 215, 0, 0.8);
                 }
 
                 .house-base {
@@ -861,8 +923,11 @@ const MapPage: React.FC = () => {
                     .grinch-character { height: 50px; bottom: 10px; right: 10px; }
                     .map-landscape { height: 500px; }
                     .house { width: 80px; }
-                    .roof { border-left: 48px solid transparent; border-right: 48px solid transparent; border-bottom: 40px solid #c41e3a; }
-                    .snow-cap { left: -48px; width: 96px; }
+                    .roof { 
+                        width: 96px;
+                        height: 40px;
+                    }
+                    .snow-cap { width: 96px; }
                     .house-body { width: 80px; height: 56px; }
                     .window { width: 16px; height: 20px; }
                     .door { width: 24px; height: 32px; font-size: 1.2rem; }
@@ -878,8 +943,12 @@ const MapPage: React.FC = () => {
                     .grinch-character { height: 40px; bottom: 5px; right: 5px; filter: blur(0.5px) grayscale(40%); }
                     .map-landscape { height: 400px; }
                     .house { width: 60px; }
-                    .roof { border-left: 36px solid transparent; border-right: 36px solid transparent; border-bottom: 30px solid #c41e3a; }
-                    .snow-cap { left: -36px; width: 72px; height: 8px; }
+                    .roof { 
+                        width: 72px;
+                        height: 30px;
+                    }
+                    .snow-cap { width: 72px; height: 8px; }
+                    .chimney { width: 10px; height: 14px; right: 18px; top: 6px; }
                     .house-body { width: 60px; height: 42px; padding: 6px; }
                     .window { width: 12px; height: 15px; }
                     .door { width: 18px; height: 24px; font-size: 1rem; }
