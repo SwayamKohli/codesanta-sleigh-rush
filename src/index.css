@@ -1,5 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Mountains+of+Christmas:wght@400;700&display=swap');
 
+/* --- FIX FOR IOS "RUBBER BAND" SCROLL --- */
+html, body {
+  height: 100%; /* Ensure full height */
+  width: 100%;  /* Ensure full width */
+  margin: 0;
+  padding: 0;
+  overflow: hidden; /* 🔒 Prevent pull-to-refresh white flash on iOS and rubber-banding */
+}
+/* ----------------------------------------- */
+
 :root {
   /* Christmas Color Palette */
   --christmas-red: #c41e3a;
@@ -29,15 +39,16 @@
   box-sizing: border-box;
 }
 
+/* Original body styles modified and moved/removed */
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+  /* min-height: 100vh; - Removed, height is 100% from html/body fix */
   position: relative;
-  overflow-x: hidden;
+  /* overflow-x: hidden; - Removed, handled by html/body fix */
 }
 
-/* Snowflake Animation Background */
+/* Snowflake Animation Background (Layer 1: Background Gradient Snow - remains for stable base) */
 body::before {
   content: '';
   position: fixed;
@@ -65,17 +76,94 @@ body::before {
     background-position: 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%, 0% 0%;
   }
   100% {
+    /* Slightly change background position to create the illusion of falling/drifting */
     background-position: 10% 100%, 20% 100%, 15% 100%, 25% 100%, 30% 100%, 35% 100%, 40% 100%;
   }
 }
 
+/* --- NEW PURE CSS SNOWFLAKE STYLES (Layer 2) --- */
+/* This container is used in App.tsx to hold the visible snowflake characters */
+.snowfall {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5; /* Above background snow, below content */
+    opacity: 0.8;
+}
+
+.snowfall .snowflake {
+    position: absolute;
+    color: white;
+    font-size: 1.2em;
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.9);
+    animation: fallAndWiggle var(--duration) linear infinite;
+    /* Variables for animation will be set via style property in App.tsx, but no Math.random() based on input state */
+}
+
+/* Define default CSS variables for fallback/initial state. 
+   These will be overwritten by static values in App.tsx to ensure stability. */
+.snowfall .snowflake:nth-child(even) {
+    --duration: 15s;
+    --left-start: 10%;
+    --opacity: 0.7;
+}
+.snowfall .snowflake:nth-child(odd) {
+    --duration: 10s;
+    --left-start: 50%;
+    --opacity: 0.9;
+}
+
+/* Define unique positions and animations for stability */
+.snowfall .snowflake:nth-child(1) { left: 5%; font-size: 1.4em; animation-delay: 0s; animation-duration: 18s; opacity: 0.9; }
+.snowfall .snowflake:nth-child(2) { left: 15%; font-size: 1.0em; animation-delay: 2s; animation-duration: 12s; opacity: 0.7; }
+.snowfall .snowflake:nth-child(3) { left: 25%; font-size: 1.3em; animation-delay: 4s; animation-duration: 16s; opacity: 0.8; }
+.snowfall .snowflake:nth-child(4) { left: 35%; font-size: 0.9em; animation-delay: 6s; animation-duration: 14s; opacity: 0.6; }
+.snowfall .snowflake:nth-child(5) { left: 45%; font-size: 1.5em; animation-delay: 8s; animation-duration: 20s; opacity: 1.0; }
+.snowfall .snowflake:nth-child(6) { left: 55%; font-size: 1.1em; animation-delay: 10s; animation-duration: 17s; opacity: 0.75; }
+.snowfall .snowflake:nth-child(7) { left: 65%; font-size: 1.2em; animation-delay: 12s; animation-duration: 13s; opacity: 0.8; }
+.snowfall .snowflake:nth-child(8) { left: 75%; font-size: 0.8em; animation-delay: 14s; animation-duration: 15s; opacity: 0.5; }
+.snowfall .snowflake:nth-child(9) { left: 85%; font-size: 1.4em; animation-delay: 16s; animation-duration: 19s; opacity: 0.95; }
+.snowfall .snowflake:nth-child(10) { left: 95%; font-size: 1.0em; animation-delay: 18s; animation-duration: 11s; opacity: 0.6; }
+/* Add more to reach 20 for completeness */
+.snowfall .snowflake:nth-child(11) { left: 8%; font-size: 1.1em; animation-delay: 1s; animation-duration: 14s; opacity: 0.7; }
+.snowfall .snowflake:nth-child(12) { left: 18%; font-size: 0.9em; animation-delay: 3s; animation-duration: 17s; opacity: 0.6; }
+.snowfall .snowflake:nth-child(13) { left: 28%; font-size: 1.4em; animation-delay: 5s; animation-duration: 19s; opacity: 0.9; }
+.snowfall .snowflake:nth-child(14) { left: 38%; font-size: 1.0em; animation-delay: 7s; animation-duration: 13s; opacity: 0.75; }
+.snowfall .snowflake:nth-child(15) { left: 48%; font-size: 1.2em; animation-delay: 9s; animation-duration: 16s; opacity: 0.8; }
+.snowfall .snowflake:nth-child(16) { left: 58%; font-size: 0.8em; animation-delay: 11s; animation-duration: 18s; opacity: 0.55; }
+.snowfall .snowflake:nth-child(17) { left: 68%; font-size: 1.3em; animation-delay: 13s; animation-duration: 14s; opacity: 0.85; }
+.snowfall .snowflake:nth-child(18) { left: 78%; font-size: 1.1em; animation-delay: 15s; animation-duration: 20s; opacity: 0.7; }
+.snowfall .snowflake:nth-child(19) { left: 88%; font-size: 0.9em; animation-delay: 17s; animation-duration: 15s; opacity: 0.65; }
+.snowfall .snowflake:nth-child(20) { left: 98%; font-size: 1.5em; animation-delay: 19s; animation-duration: 12s; opacity: 0.9; }
+
+
+@keyframes fallAndWiggle {
+    0% { transform: translateY(-10vh) translateX(0); opacity: var(--opacity); }
+    50% { transform: translateY(50vh) translateX(20px); }
+    100% { transform: translateY(110vh) translateX(-10px); opacity: var(--opacity); }
+}
+/* --- END NEW PURE CSS SNOWFLAKE STYLES --- */
+
+/* --- UPDATED #root STYLES FOR SCROLL FIX --- */
 #root {
+  /* Take over scrolling */
+  height: 100vh;
+  width: 100vw; 
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch; /* Smooth iOS scroll */
+  scroll-behavior: smooth;
+
+  /* Existing styles */
   max-width: 1400px;
   margin: 0 auto;
   padding: 2rem;
   position: relative;
   z-index: 2;
 }
+/* ------------------------------------------- */
 
 h1, h2, h3 {
   font-family: 'Mountains of Christmas', cursive;
@@ -183,8 +271,10 @@ button:disabled:hover {
 
 /* Responsive Design */
 @media (max-width: 768px) {
+  /* Adjusted for max-width in #root to prevent horizontal scrollbars on narrow screens */
   #root {
     padding: 1rem;
+    width: 100%; /* Ensure it respects the viewport width when padding is reduced */
   }
   
   button {
@@ -228,6 +318,7 @@ button:disabled:hover {
 }
 
 /* Scrollbar Styling */
+/* This will now apply to the #root element's scrollbar */
 ::-webkit-scrollbar {
   width: 10px;
 }
