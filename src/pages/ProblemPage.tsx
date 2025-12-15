@@ -1,17 +1,17 @@
-// src/pages/ProblemPage.tsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { submitAnswer } from '../services/problem';
 import { useProblemProgress } from '../hooks/useProblemProgress';
-import { useTeamProgress as useTeam } from '../hooks/useTeamProgress'; 
+import { useTeamProgress as useTeam } from '../hooks/useTeamProgress';
+import { getStoredTeam } from '../services/auth'; // Re-introducing this for handleHint function
 import type { SantaProblemMeta } from '../types';
 
 const ProblemPage: React.FC = () => {
   const { stage, index } = useParams<{ stage: string; index: string }>();
   const navigate = useNavigate();
 
-  // Hook to get team data
+  // Hook to get team data (provides team object for global state checks)
   const { team } = useTeam(); 
 
   const [problem, setProblem] = useState<SantaProblemMeta | null>(null);
@@ -19,13 +19,15 @@ const ProblemPage: React.FC = () => {
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [hintUsed, setHintUsed] = useState<'santa' | 'grinch' | null>(null);
+  // Hint state is now restored from DB
+  const [hintUsed, setHintUsed] = useState<'santa' | 'grinch' | null>(null); 
   const [showSantaHint, setShowSantaHint] = useState(false);
   const [showGrinchHint, setShowGrinchHint] = useState(false);
   const [showStageComplete, setShowStageComplete] = useState(false);
   const [showSantaGif, setShowSantaGif] = useState(false);
   const [showGrinchGif, setShowGrinchGif] = useState(false);
 
+  // Fetches recent attempts for display
   const { attempts } = useProblemProgress(stage!);
 
   const stageConfig: Record<string, { name: string; icon: string; maxIndex: number; color: string; background: string }> = {
@@ -39,47 +41,140 @@ const ProblemPage: React.FC = () => {
   const currentStage = stageConfig[stage!] || stageConfig.candyhouse;
   const currentIndex = parseInt(index!) || 1;
 
+  // Handles data fetching, progress checking, and state restoration on load/navigation
   useEffect(() => {
-    const fetchProblem = async () => {
-      if (!stage || !index) return;
+    const fetchProblemAndHint = async () => {
+      // Wait until routing params and team data are available
+      if (!stage || !index || !team) return;
 
-      // Block Access to HQ if Already Finished
-      if (stage === 'hq' && team?.is_finished) {
+      const currentIndex = parseInt(index);
+      
+      // BLOCK ACCESS TO HQ IMMEDIATELY IF FINISHED (Ensures users see the victory screen)
+      if (stage === 'hq' && team.is_finished) { 
         navigate('/victory');
         return;
       }
 
-      const { data, error } = await supabase
+
+      // 1A. Fetch all problem IDs for the current stage (Necessary for the 'in' filter)
+      const { data: problemIds, error: idErr } = await supabase
+        .from('santa_problem_meta')
+        .select('id')
+        .eq('stage_id', stage)
+        .neq('index', 0);
+      
+      if (idErr) {
+        console.error('Problem ID fetch error:', idErr);
+        return;
+      }
+      
+      const stageProblemIds = problemIds.map(p => p.id);
+
+
+      // 1B. Progress Check (Block manual navigation to earlier problems or skipping ahead)
+      const { data: correctAttempts, error: attErrProgress } = await supabase
+        .from('santa_attempts')
+        .select('problem_id')
+        .eq('team_id', team.id)
+        .eq('is_correct', true)
+        .in('problem_id', stageProblemIds);
+
+      if (attErrProgress) {
+        console.error('Progress check error:', attErrProgress);
+        return;
+      }
+      
+      const solvedCount = correctAttempts?.length || 0;
+      const expectedIndex = solvedCount + 1;
+
+      // Redirect if user is trying to access a problem they haven't unlocked
+      if (currentIndex > expectedIndex && expectedIndex <= currentStage.maxIndex) {
+        navigate(`/problem/${stage}/${expectedIndex}`);
+        return;
+      }
+      
+      // 2. Fetch Problem Metadata
+      const { data: prob, error: probErr } = await supabase
         .from('santa_problem_meta')
         .select('*')
         .eq('stage_id', stage)
-        .eq('index', parseInt(index))
+        .eq('index', currentIndex)
         .single();
 
-      if (error) {
-        console.error('Problem fetch error:', error);
+      if (probErr) {
+        console.error('Problem fetch error:', probErr);
         setFeedback({ type: 'error', message: 'Problem not found' });
         return;
       }
+      const problemData = prob as SantaProblemMeta;
+      setProblem(problemData);
 
-      setProblem(data as SantaProblemMeta);
-      setAnswer('');
-      setSelectedChoice(null);
-      setFeedback(null);
+
+      // 3. Restore Hint State (Fetch ALL attempts for this problem, including hint logs)
+      const { data: allAttempts, error: attErrHint } = await supabase
+        .from('santa_attempts')
+        .select('hint_used')
+        .eq('team_id', team.id)
+        .eq('problem_id', problemData.id)
+        .order('submitted_at', { ascending: false }); // Order to get the most recent state
+
+      // Reset UI state before checking DB result
       setHintUsed(null);
       setShowSantaHint(false);
       setShowGrinchHint(false);
+
+      if (!attErrHint && allAttempts?.length > 0) {
+        // Find the latest attempt that contains a non-null hint_used value
+        const lastHintAttempt = allAttempts.find(att => att.hint_used !== null);
+        
+        if (lastHintAttempt?.hint_used) {
+          const used = lastHintAttempt.hint_used;
+          setHintUsed(used);
+          if (used === 'santa') setShowSantaHint(true);
+          if (used === 'grinch') setShowGrinchHint(true);
+        }
+      }
+      
+      // Reset input/feedback states for the new problem
+      setAnswer('');
+      setSelectedChoice(null);
+      setFeedback(null);
+      setShowStageComplete(false);
       setShowSantaGif(false);
       setShowGrinchGif(false);
-      setShowStageComplete(false);
     };
 
-    fetchProblem();
-  }, [stage, index, team]); // <-- team added to dependencies
+    fetchProblemAndHint();
+  }, [stage, index, navigate, team]); // team dependency ensures runs when team status changes
 
-  const handleHint = (type: 'santa' | 'grinch') => {
-    if (hintUsed) return;
+  // Handles hint click: logs the hint to the database immediately and updates local state.
+  const handleHint = async (type: 'santa' | 'grinch') => {
+    if (hintUsed) return; // Prevent double use
 
+    const team = getStoredTeam(); // Get team data directly as this is an independent action
+    if (!team || !problem) return;
+
+    // Log hint immediately via Edge Function (Step 2)
+    const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/log-hint`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify({
+        teamId: team.id,
+        problemId: problem.id,
+        hintType: type
+      })
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+      console.error('Failed to log hint to DB.');
+      // Proceed with UI update despite log failure to avoid blocking user
+    }
+
+    // Update UI (Step 2)
     if (type === 'santa') {
       setShowSantaHint(true);
       setShowSantaGif(true);
@@ -93,6 +188,9 @@ const ProblemPage: React.FC = () => {
       // Auto-hide GIF after 4 seconds
       setTimeout(() => setShowGrinchGif(false), 4000);
     }
+
+    // Dispatch event to allow useTeamProgress hook to refetch team data and update time
+    window.dispatchEvent(new Event('progress-updated'));
   };
 
   const handleSubmit = async () => {
@@ -112,6 +210,7 @@ const ProblemPage: React.FC = () => {
       return;
     }
 
+    // Submit answer along with the hint status
     const result = await submitAnswer(problem.id, finalAnswer, hintUsed);
 
     if (!result.success) {
@@ -150,6 +249,10 @@ const ProblemPage: React.FC = () => {
       }
     } else {
       setFeedback({ type: 'error', message: 'Incorrect. Try again!' });
+      // Ensure local state reflects hint usage even on incorrect submission
+      if (result.result.hint_used) {
+        setHintUsed(result.result.hint_used);
+      }
     }
 
     setSubmitting(false);
@@ -159,6 +262,7 @@ const ProblemPage: React.FC = () => {
     navigate('/map');
   };
 
+  // Display loading state if problem is null
   if (!problem) {
     return (
       <div className="problem-wrapper">
@@ -186,6 +290,7 @@ const ProblemPage: React.FC = () => {
     );
   }
 
+  // Hint definitions (using ternary for clean display)
   const santaHint =
     stage === 'candyhouse'
       ? 'Consider adding all numbers.'
@@ -235,6 +340,7 @@ const ProblemPage: React.FC = () => {
         </div>
       )}
 
+      {/* Stage Complete Modal */}
       {showStageComplete && (
         <div className="stage-complete-overlay" onClick={handleReturnToMap}>
           <div className="stage-complete-modal" onClick={(e) => e.stopPropagation()}>
