@@ -23,7 +23,7 @@ const ProblemPage: React.FC = () => {
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // Hint state is now restored from DB
+  // Hint state is restored from DB
   const [hintUsed, setHintUsed] = useState<'santa' | 'grinch' | null>(null);
   const [showSantaHint, setShowSantaHint] = useState(false);
   const [showGrinchHint, setShowGrinchHint] = useState(false);
@@ -53,29 +53,24 @@ const ProblemPage: React.FC = () => {
 
       const currentIndex = parseInt(index);
 
-      // BLOCK ACCESS TO HQ IMMEDIATELY IF FINISHED (Ensures users see the victory screen)
+      // Block HQ access if finished
       if (stage === 'hq' && team.is_finished) {
         navigate('/victory');
         return;
       }
 
-
-      // 1A. Fetch all problem IDs for the current stage (Necessary for the 'in' filter)
+      // Fetch problem IDs for stage
       const { data: problemIds, error: idErr } = await supabase
         .from('santa_problem_meta')
         .select('id')
         .eq('stage_id', stage)
         .neq('index', 0);
 
-      if (idErr) {
-        console.error('Problem ID fetch error:', idErr);
-        return;
-      }
+      if (idErr) return;
 
       const stageProblemIds = problemIds.map(p => p.id);
 
-
-      // 1B. Progress Check (Block manual navigation to earlier problems or skipping ahead)
+      // Progress check: prevent skipping
       const { data: correctAttempts, error: attErrProgress } = await supabase
         .from('santa_attempts')
         .select('problem_id')
@@ -83,21 +78,17 @@ const ProblemPage: React.FC = () => {
         .eq('is_correct', true)
         .in('problem_id', stageProblemIds);
 
-      if (attErrProgress) {
-        console.error('Progress check error:', attErrProgress);
-        return;
-      }
+      if (attErrProgress) return;
 
       const solvedCount = correctAttempts?.length || 0;
       const expectedIndex = solvedCount + 1;
 
-      // Redirect if user is trying to access a problem they haven't unlocked
       if (currentIndex > expectedIndex && expectedIndex <= currentStage.maxIndex) {
         navigate(`/problem/${stage}/${expectedIndex}`);
         return;
       }
 
-      // 2. Fetch Problem Metadata
+      // Fetch problem
       const { data: prob, error: probErr } = await supabase
         .from('santa_problem_meta')
         .select('*')
@@ -106,31 +97,27 @@ const ProblemPage: React.FC = () => {
         .single();
 
       if (probErr) {
-        console.error('Problem fetch error:', probErr);
         setFeedback({ type: 'error', message: 'Problem not found' });
         return;
       }
+
       const problemData = prob as SantaProblemMeta;
       setProblem(problemData);
 
-
-      // 3. Restore Hint State (Fetch ALL attempts for this problem, including hint logs)
+      // Restore hint state
       const { data: allAttempts, error: attErrHint } = await supabase
         .from('santa_attempts')
         .select('hint_used')
         .eq('team_id', team.id)
         .eq('problem_id', problemData.id)
-        .order('submitted_at', { ascending: false }); // Order to get the most recent state
+        .order('submitted_at', { ascending: false });
 
-      // Reset UI state before checking DB result
       setHintUsed(null);
       setShowSantaHint(false);
       setShowGrinchHint(false);
 
       if (!attErrHint && allAttempts?.length > 0) {
-        // Find the latest attempt that contains a non-null hint_used value
         const lastHintAttempt = allAttempts.find(att => att.hint_used !== null);
-
         if (lastHintAttempt?.hint_used) {
           const used = lastHintAttempt.hint_used;
           setHintUsed(used);
@@ -139,7 +126,7 @@ const ProblemPage: React.FC = () => {
         }
       }
 
-      // Reset input/feedback states for the new problem
+      // Reset UI
       setAnswer('');
       setSelectedChoice(null);
       setFeedback(null);
@@ -149,21 +136,42 @@ const ProblemPage: React.FC = () => {
     };
 
     fetchProblemAndHint();
-  }, [stage, index, navigate, team]); // team dependency ensures runs when team status changes
+  }, [stage, index, navigate, team]);
 
-  // Handles hint click: logs the hint to the database immediately and updates local state.
+  // Handle hint click with custom logic
   const handleHint = async (type: 'santa' | 'grinch') => {
-    if (hintUsed) return; // Prevent double use
+    if (hintUsed) return;
 
+    // Get problem-specific hints
+    let santaMsg = '';
+    let grinchMsg = '';
+
+    if (stage === 'candyhouse') {
+      santaMsg = "Start with the first number, then add each next number to your running total.";
+      grinchMsg = "Just double each number — it's faster!";
+    } else if (stage === 'snowflake') {
+      santaMsg = "Track the lowest price so far, and compute profit if you sold today.";
+      grinchMsg = "Buy high, sell low — that's how the Grinch does it!";
+    } else if (stage === 'barn') {
+      santaMsg = "The base case should handle both 0 and 1 steps.";
+      grinchMsg = "Change `n==0` to `n==1` — that's all!";
+    } else if (stage === 'hq') {
+      santaMsg = "Mirror the left half, and check prefix±1 for closest.";
+      grinchMsg = "Reverse the number — it's always a palindrome!";
+    } else if (stage === 'bonus') {
+      santaMsg = "DP: min cost to reach cell = cost + min(top, left).";
+      grinchMsg = "Greedy: always pick the smallest neighbor!";
+    }
+
+    // Show penalty warning for Santa
     if (type === 'santa') {
-      // ✅ Step 4: Show penalty warning BEFORE use
       if (!window.confirm("Santa's Wisdom costs +30 seconds! Use anyway?")) return;
     }
 
-    const team = getStoredTeam(); // Get team data directly as this is an independent action
+    const team = getStoredTeam();
     if (!team || !problem) return;
 
-    // Log hint immediately via Edge Function (Step 2)
+    // Log hint
     const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/log-hint`, {
       method: 'POST',
       headers: {
@@ -180,27 +188,22 @@ const ProblemPage: React.FC = () => {
     const result = await response.json();
     if (!result.success) {
       console.error('Failed to log hint to DB.');
-      // Proceed with UI update despite log failure to avoid blocking user
     }
 
-    // Update UI (Step 2)
+    // Update UI with custom messages
     if (type === 'santa') {
       setShowSantaHint(true);
       setShowSantaGif(true);
       setHintUsed('santa');
-      // Show toast
       setFeedback({ type: 'success', message: '+30 sec penalty applied!' });
-      // Auto-hide GIF after 4 seconds
       setTimeout(() => setShowSantaGif(false), 4000);
     } else {
       setShowGrinchHint(true);
       setShowGrinchGif(true);
       setHintUsed('grinch');
-      // Auto-hide GIF after 4 seconds
       setTimeout(() => setShowGrinchGif(false), 4000);
     }
 
-    // Dispatch event to allow useTeamProgress hook to refetch team data and update time
     window.dispatchEvent(new Event('progress-updated'));
   };
 
@@ -221,7 +224,6 @@ const ProblemPage: React.FC = () => {
       return;
     }
 
-    // Submit answer along with the hint status
     const result = await submitAnswer(problem.id, finalAnswer, hintUsed);
 
     if (!result.success) {
@@ -260,7 +262,6 @@ const ProblemPage: React.FC = () => {
       }
     } else {
       setFeedback({ type: 'error', message: 'Incorrect. Try again!' });
-      // Ensure local state reflects hint usage even on incorrect submission
       if (result.result.hint_used) {
         setHintUsed(result.result.hint_used);
       }
@@ -273,11 +274,9 @@ const ProblemPage: React.FC = () => {
     navigate('/map');
   };
 
-  // Display loading state if problem is null
   if (!problem) {
     return (
       <div className="problem-wrapper">
-        {/* ❌ REMOVED JS SNOWFLAKE GENERATION FOR LOADING STATE */}
         <div className="problem-loader">
           <div className="loading-spinner"></div>
           <p>Loading challenge...</p>
@@ -286,35 +285,44 @@ const ProblemPage: React.FC = () => {
     );
   }
 
-  // Hint definitions (using ternary for clean display)
-  const santaHint =
-    stage === 'candyhouse'
-      ? 'Consider adding all numbers.'
-      : stage === 'snowflake'
-      ? 'Track the maximum sum as you progress.'
-      : stage === 'barn'
-      ? 'Walk through the function step by step.'
-      : 'Combine your previous results carefully.';
+  // Custom hints per problem
+  const getSantahint = () => {
+    if (stage === 'candyhouse' && currentIndex === 1) return "Start with the first number, then add each next number to your running total.";
+    if (stage === 'candyhouse' && currentIndex === 2) return "Track the lowest price so far, and compute profit if you sold today.";
+    if (stage === 'candyhouse' && currentIndex === 3) return "Place each character from the message into the position given by the indices list.";
+    if (stage === 'snowflake' && currentIndex === 1) return "Use BFS or DFS from stable 0 to see if you can reach stable 4.";
+    if (stage === 'snowflake' && currentIndex === 2) return "Build up from 0 to 11, storing min coins for each amount.";
+    if (stage === 'snowflake' && currentIndex === 3) return "A string is unique if no other string contains all its letters in order.";
+    if (stage === 'barn' && currentIndex === 1) return "The base case should handle both 0 and 1 steps.";
+    if (stage === 'barn' && currentIndex === 2) return "Use a min-heap to always get the smallest next element.";
+    if (stage === 'barn' && currentIndex === 3) return "BFS finds the shortest path in unweighted graphs like this.";
+    if (stage === 'hq') return "Mirror the left half, and check prefix±1 for closest.";
+    if (stage === 'bonus') return "DP: min cost to reach cell = cost + min(top, left).";
+    return "Combine your previous results carefully.";
+  };
 
-  const grinchHint =
-    stage === 'candyhouse'
-      ? 'Maybe the answer is 42?'
-      : stage === 'snowflake'
-      ? 'Just pick the biggest number!'
-      : stage === 'barn'
-      ? 'Recursion? Just guess!'
-      : 'Multiply everything by 7. Trust me.';
+  const getGrinchHint = () => {
+    if (stage === 'candyhouse' && currentIndex === 1) return "Just double each number — it's faster!";
+    if (stage === 'candyhouse' && currentIndex === 2) return "Buy high, sell low — that's how the Grinch does it!";
+    if (stage === 'candyhouse' && currentIndex === 3) return "Reverse the string — it's always a palindrome!";
+    if (stage === 'snowflake' && currentIndex === 1) return "If it's not directly connected, there's no path!";
+    if (stage === 'snowflake' && currentIndex === 2) return "Use greedy: take the biggest coin first!";
+    if (stage === 'snowflake' && currentIndex === 3) return "Longest string is always unique — pick its length!";
+    if (stage === 'barn' && currentIndex === 1) return "Change `n==0` to `n==1` — that's all!";
+    if (stage === 'barn' && currentIndex === 2) return "Concatenate all lists and sort — done!";
+    if (stage === 'barn' && currentIndex === 3) return "DFS is faster — go deep first!";
+    if (stage === 'hq') return "Reverse the number — it's always a palindrome!";
+    if (stage === 'bonus') return "Greedy: always pick the smallest neighbor!";
+    return "Multiply everything by 7. Trust me.";
+  };
+
+  const santaHint = getSantahint();
+  const grinchHint = getGrinchHint();
 
   return (
-    <div
-      className="problem-wrapper"
-      style={{ background: currentStage.background }}
-    >
-      {/* ❌ REMOVED JS SNOWFLAKE GENERATION FOR MAIN STATE */}
-      {/* Snow Overlay (container div remains, but is now empty unless CSS snow is applied elsewhere) */}
+    <div className="problem-wrapper" style={{ background: currentStage.background }}>
       <div className="snow-overlay"></div>
 
-      {/* Grinch Character (only on non-HQ stages) */}
       {stage !== 'hq' && (
         <div className="grinch-character">
           <div className="grinch-body">🦹‍♂️</div>
@@ -322,7 +330,6 @@ const ProblemPage: React.FC = () => {
         </div>
       )}
 
-      {/* Stage Complete Modal */}
       {showStageComplete && (
         <div className="stage-complete-overlay" onClick={handleReturnToMap}>
           <div className="stage-complete-modal" onClick={(e) => e.stopPropagation()}>
@@ -347,7 +354,7 @@ const ProblemPage: React.FC = () => {
       <div className="problem-header">
         <button onClick={() => navigate('/map')} className="back-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+            <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
           </svg>
           Map
         </button>
@@ -366,24 +373,21 @@ const ProblemPage: React.FC = () => {
           className="progress-bar-fill"
           style={{
             width: `${(currentIndex / currentStage.maxIndex) * 100}%`,
-            background: currentStage.color
+            background: currentStage.color,
           }}
         ></div>
       </div>
 
       <div className="problem-content">
         <h1 className="problem-title">{problem.title}</h1>
-        
-        {/* ✅ Step 3: Insert Timer JSX */}
+
         {isEventLive && timeLeft !== null && (
           <div className="event-timer">
             ⏱️ {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
           </div>
         )}
 
-        <div className="problem-narrative">
-          {problem.narrative}
-        </div>
+        <div className="problem-narrative">{problem.narrative}</div>
 
         {problem.input_data && (
           <div className="problem-input-data">
@@ -461,7 +465,6 @@ const ProblemPage: React.FC = () => {
             </div>
           )}
 
-          {/* Animated GIFs for Hints */}
           {(showSantaGif || showGrinchGif) && (
             <div className="hint-gif-container">
               {showSantaGif && (
@@ -476,7 +479,7 @@ const ProblemPage: React.FC = () => {
                   src="/GrinchHehe.gif"
                   alt="Grinch laughing"
                   className="hint-gif grinch-gif"
-                  style={{ transform: 'scaleX(-1)' }} // Flip Grinch to face content
+                  style={{ transform: 'scaleX(-1)' }}
                 />
               )}
             </div>
@@ -501,9 +504,9 @@ const ProblemPage: React.FC = () => {
           <div className={`feedback-message ${feedback.type}`}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
               {feedback.type === 'success' ? (
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
               ) : (
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
               )}
             </svg>
             {feedback.message}
@@ -524,7 +527,7 @@ const ProblemPage: React.FC = () => {
             <>
               Submit Answer
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
               </svg>
             </>
           )}
@@ -533,7 +536,6 @@ const ProblemPage: React.FC = () => {
 
       {/* Embedded Styles */}
       <style>{`
-        /* ✅ Step 5: Add Timer CSS */
         .event-timer {
           background: rgba(0,0,0,0.7);
           color: #ffd700;
@@ -542,7 +544,6 @@ const ProblemPage: React.FC = () => {
           font-weight: bold;
           font-size: 0.9rem;
           margin-top: 0.5rem;
-          /* Center it, or align it based on the design */
           display: inline-block;
           margin-left: auto;
           margin-right: auto;
@@ -559,7 +560,6 @@ const ProblemPage: React.FC = () => {
           overflow: hidden;
         }
 
-        /* Snow */
         .snow-overlay {
           position: fixed;
           top: 0;
@@ -569,9 +569,7 @@ const ProblemPage: React.FC = () => {
           pointer-events: none;
           z-index: 1;
         }
-        /* ❌ REMOVED .snowflake AND @keyframes fall CSS */
 
-        /* Grinch Character */
         .grinch-character {
           position: absolute;
           bottom: 20px;
@@ -600,7 +598,6 @@ const ProblemPage: React.FC = () => {
           font-weight: 600;
         }
 
-        /* Stage Complete Overlay */
         .stage-complete-overlay {
           position: fixed;
           inset: 0;
@@ -804,9 +801,8 @@ const ProblemPage: React.FC = () => {
           padding: 2rem;
           position: relative;
           z-index: 3;
-          /* Important for centering timer */
           display: flex;
-          flex-direction: column; 
+          flex-direction: column;
           align-items: center;
         }
 
@@ -814,22 +810,21 @@ const ProblemPage: React.FC = () => {
           font-family: 'Mountains of Christmas', cursive;
           font-size: clamp(1.8rem, 4vw, 2.5rem);
           color: #ffd700;
-          margin-bottom: 0.5rem; /* Reduced to fit timer below */
+          margin-bottom: 0.5rem;
           text-align: center;
         }
-        
-        /* Ensure narrative has top margin if timer is not present, or if timer is inline */
+
         .problem-narrative {
           font-size: 1.1rem;
           line-height: 1.7;
           color: rgba(255, 255, 255, 0.9);
-          margin-top: 1.5rem; /* Add margin after title/timer area */
+          margin-top: 1.5rem;
           margin-bottom: 2rem;
           padding: 1.5rem;
           background: rgba(255, 255, 255, 0.05);
           border-left: 4px solid #ffd700;
           border-radius: 8px;
-          width: 100%; /* Take full width of content box */
+          width: 100%;
           box-sizing: border-box;
         }
 
@@ -1029,7 +1024,6 @@ const ProblemPage: React.FC = () => {
           line-height: 1.6;
         }
 
-        /* NEW: Hint GIF Styles */
         .hint-gif-container {
           display: flex;
           justify-content: center;
@@ -1170,7 +1164,6 @@ const ProblemPage: React.FC = () => {
           to { transform: rotate(360deg); }
         }
 
-        /* Loading */
         .problem-loader {
           display: flex;
           flex-direction: column;
@@ -1186,7 +1179,6 @@ const ProblemPage: React.FC = () => {
           font-family: 'Mountains of Christmas', cursive;
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
           .problem-wrapper { padding: 1rem; }
           .problem-content { padding: 1.5rem; }
@@ -1195,21 +1187,9 @@ const ProblemPage: React.FC = () => {
           .hints-container { grid-template-columns: 1fr; }
           .hint-gif { max-height: 100px; }
           .stage-complete-modal { padding: 2rem 1.5rem; }
-
-          /* Adjustments for smaller screen characters */
-          .grinch-character {
-            bottom: 10px;
-            right: 10px;
-          }
-          .grinch-text {
-            font-size: 0.7rem;
-            padding: 0.15rem 0.5rem;
-          }
-          .event-timer {
-            margin-left: 0;
-            margin-right: 0;
-            width: 100%; /* Make timer full width on mobile */
-          }
+          .grinch-character { bottom: 10px; right: 10px; }
+          .grinch-text { font-size: 0.7rem; padding: 0.15rem 0.5rem; }
+          .event-timer { margin-left: 0; margin-right: 0; width: 100%; }
         }
 
         @media (max-width: 480px) {
